@@ -1,0 +1,1968 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kafe KDS API",
+    "description": "Dinamik Reçete, Stok ve Maliyet Yönetimi Karar Destek Sistemi REST API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health Check",
+        "description": "Verify API and database connectivity.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings Endpoint",
+        "description": "Return current model parameters.",
+        "operationId": "get_settings_endpoint_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Update Settings Endpoint",
+        "description": "Update model parameters.",
+        "operationId": "update_settings_endpoint_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ingredients": {
+      "get": {
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "List Ingredients",
+        "description": "List all ingredients ordered by code.",
+        "operationId": "list_ingredients_ingredients_get",
+        "parameters": [
+          {
+            "name": "active_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Active Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IngredientOut"
+                  },
+                  "title": "Response List Ingredients Ingredients Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "Create Ingredient",
+        "description": "Create a new ingredient.",
+        "operationId": "create_ingredient_ingredients_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngredientCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngredientOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ingredients/{ingredient_id}": {
+      "get": {
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "Get Ingredient",
+        "description": "Get a single ingredient by ID.",
+        "operationId": "get_ingredient_ingredients__ingredient_id__get",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngredientOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "Update Ingredient",
+        "description": "Update ingredient; logs price history and returns affected products on price change.",
+        "operationId": "update_ingredient_ingredients__ingredient_id__put",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngredientUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngredientUpdateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ingredients/{ingredient_id}/price-history": {
+      "get": {
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "Get Price History",
+        "description": "Return price change history for an ingredient.",
+        "operationId": "get_price_history_ingredients__ingredient_id__price_history_get",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PriceHistoryOut"
+                  },
+                  "title": "Response Get Price History Ingredients  Ingredient Id  Price History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "tags": [
+          "products"
+        ],
+        "summary": "List Products",
+        "description": "List menu products ordered by code.",
+        "operationId": "list_products_products_get",
+        "parameters": [
+          {
+            "name": "active_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Active Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOut"
+                  },
+                  "title": "Response List Products Products Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Create Product",
+        "description": "Create a menu product.",
+        "operationId": "create_product_products_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/costs": {
+      "get": {
+        "tags": [
+          "products"
+        ],
+        "summary": "List Product Costs",
+        "description": "Return live portion costs, net prices, margins, and threshold alerts.",
+        "operationId": "list_product_costs_products_costs_get",
+        "parameters": [
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Threshold"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCostListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/recipe-preview": {
+      "post": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Preview Recipe",
+        "description": "Calculate recipe gross quantities, cost, and margin without saving.",
+        "operationId": "preview_recipe_products_recipe_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipePreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{product_id}": {
+      "get": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Get Product",
+        "description": "Get product details by ID.",
+        "operationId": "get_product_products__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Update Product",
+        "description": "Update product fields.",
+        "operationId": "update_product_products__product_id__put",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{product_id}/recipe": {
+      "get": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Get Recipe",
+        "description": "Read recipe lines and live cost/margin for a product.",
+        "operationId": "get_recipe_products__product_id__recipe_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Replace Recipe",
+        "description": "Replace all recipe lines for a product and return updated cost/margin.",
+        "operationId": "replace_recipe_products__product_id__recipe_put",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeReplaceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/seed": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Seed",
+        "description": "Seed or reset the database with the thesis dataset.",
+        "operationId": "admin_seed_admin_seed_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeedRequest",
+                "default": {
+                  "reset": true
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AffectedProductOut": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "old_cost": {
+            "type": "number",
+            "title": "Old Cost"
+          },
+          "new_cost": {
+            "type": "number",
+            "title": "New Cost"
+          },
+          "old_margin": {
+            "type": "number",
+            "title": "Old Margin"
+          },
+          "new_margin": {
+            "type": "number",
+            "title": "New Margin"
+          },
+          "below_threshold": {
+            "type": "boolean",
+            "title": "Below Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "code",
+          "name",
+          "old_cost",
+          "new_cost",
+          "old_margin",
+          "new_margin",
+          "below_threshold"
+        ],
+        "title": "AffectedProductOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "HealthOut"
+      },
+      "IngredientCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "ml",
+              "g",
+              "set"
+            ],
+            "title": "Unit"
+          },
+          "package_size": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Package Size"
+          },
+          "package_price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Package Price"
+          },
+          "waste_rate": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Waste Rate"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Lead Time Days"
+          },
+          "order_cost": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Order Cost"
+          },
+          "shelf_life_days": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Shelf Life Days"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "unit",
+          "package_size",
+          "package_price",
+          "waste_rate",
+          "lead_time_days",
+          "order_cost",
+          "shelf_life_days"
+        ],
+        "title": "IngredientCreate"
+      },
+      "IngredientOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "package_size": {
+            "type": "number",
+            "title": "Package Size"
+          },
+          "package_price": {
+            "type": "number",
+            "title": "Package Price"
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Unit Price"
+          },
+          "waste_rate": {
+            "type": "number",
+            "title": "Waste Rate"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "title": "Lead Time Days"
+          },
+          "order_cost": {
+            "type": "number",
+            "title": "Order Cost"
+          },
+          "shelf_life_days": {
+            "type": "integer",
+            "title": "Shelf Life Days"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "unit",
+          "package_size",
+          "package_price",
+          "unit_price",
+          "waste_rate",
+          "lead_time_days",
+          "order_cost",
+          "shelf_life_days",
+          "active",
+          "created_at"
+        ],
+        "title": "IngredientOut"
+      },
+      "IngredientUpdate": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ml",
+                  "g",
+                  "set"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "package_size": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package Size"
+          },
+          "package_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package Price"
+          },
+          "waste_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Rate"
+          },
+          "lead_time_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Time Days"
+          },
+          "order_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cost"
+          },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "title": "IngredientUpdate"
+      },
+      "IngredientUpdateOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "package_size": {
+            "type": "number",
+            "title": "Package Size"
+          },
+          "package_price": {
+            "type": "number",
+            "title": "Package Price"
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Unit Price"
+          },
+          "waste_rate": {
+            "type": "number",
+            "title": "Waste Rate"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "title": "Lead Time Days"
+          },
+          "order_cost": {
+            "type": "number",
+            "title": "Order Cost"
+          },
+          "shelf_life_days": {
+            "type": "integer",
+            "title": "Shelf Life Days"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "affected_products": {
+            "items": {
+              "$ref": "#/components/schemas/AffectedProductOut"
+            },
+            "type": "array",
+            "title": "Affected Products",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "unit",
+          "package_size",
+          "package_price",
+          "unit_price",
+          "waste_rate",
+          "lead_time_days",
+          "order_cost",
+          "shelf_life_days",
+          "active",
+          "created_at"
+        ],
+        "title": "IngredientUpdateOut"
+      },
+      "PriceHistoryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "old_unit_price": {
+            "type": "number",
+            "title": "Old Unit Price"
+          },
+          "new_unit_price": {
+            "type": "number",
+            "title": "New Unit Price"
+          },
+          "old_package_price": {
+            "type": "number",
+            "title": "Old Package Price"
+          },
+          "new_package_price": {
+            "type": "number",
+            "title": "New Package Price"
+          },
+          "old_package_size": {
+            "type": "number",
+            "title": "Old Package Size"
+          },
+          "new_package_size": {
+            "type": "number",
+            "title": "New Package Size"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ingredient_id",
+          "old_unit_price",
+          "new_unit_price",
+          "old_package_price",
+          "new_package_price",
+          "old_package_size",
+          "new_package_size",
+          "changed_at"
+        ],
+        "title": "PriceHistoryOut"
+      },
+      "ProductCostListOut": {
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductCostOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold",
+          "items"
+        ],
+        "title": "ProductCostListOut"
+      },
+      "ProductCostOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "menu_price": {
+            "type": "number",
+            "title": "Menu Price"
+          },
+          "net_price": {
+            "type": "number",
+            "title": "Net Price"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "margin": {
+            "type": "number",
+            "title": "Margin"
+          },
+          "below_threshold": {
+            "type": "boolean",
+            "title": "Below Threshold"
+          },
+          "has_recipe": {
+            "type": "boolean",
+            "title": "Has Recipe"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "menu_price",
+          "net_price",
+          "cost",
+          "margin",
+          "below_threshold",
+          "has_recipe",
+          "active"
+        ],
+        "title": "ProductCostOut"
+      },
+      "ProductCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "menu_price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Menu Price"
+          },
+          "planned_daily_sales": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Planned Daily Sales",
+            "default": 0.0
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "menu_price"
+        ],
+        "title": "ProductCreate"
+      },
+      "ProductOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "menu_price": {
+            "type": "number",
+            "title": "Menu Price"
+          },
+          "planned_daily_sales": {
+            "type": "number",
+            "title": "Planned Daily Sales"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "menu_price",
+          "planned_daily_sales",
+          "active"
+        ],
+        "title": "ProductOut"
+      },
+      "ProductUpdate": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "menu_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Menu Price"
+          },
+          "planned_daily_sales": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Daily Sales"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "title": "ProductUpdate"
+      },
+      "RecipeDetailOut": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_code": {
+            "type": "string",
+            "title": "Product Code"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "menu_price": {
+            "type": "number",
+            "title": "Menu Price"
+          },
+          "net_price": {
+            "type": "number",
+            "title": "Net Price"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "margin": {
+            "type": "number",
+            "title": "Margin"
+          },
+          "below_threshold": {
+            "type": "boolean",
+            "title": "Below Threshold"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "menu_price",
+          "net_price",
+          "cost",
+          "margin",
+          "below_threshold",
+          "lines"
+        ],
+        "title": "RecipeDetailOut"
+      },
+      "RecipeItemIn": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "net_quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Net Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "net_quantity"
+        ],
+        "title": "RecipeItemIn"
+      },
+      "RecipeLineOut": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "ingredient_code": {
+            "type": "string",
+            "title": "Ingredient Code"
+          },
+          "ingredient_name": {
+            "type": "string",
+            "title": "Ingredient Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "net_quantity": {
+            "type": "number",
+            "title": "Net Quantity"
+          },
+          "waste_rate": {
+            "type": "number",
+            "title": "Waste Rate"
+          },
+          "gross_quantity": {
+            "type": "number",
+            "title": "Gross Quantity"
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Unit Price"
+          },
+          "line_cost": {
+            "type": "number",
+            "title": "Line Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "ingredient_code",
+          "ingredient_name",
+          "unit",
+          "net_quantity",
+          "waste_rate",
+          "gross_quantity",
+          "unit_price",
+          "line_cost"
+        ],
+        "title": "RecipeLineOut"
+      },
+      "RecipePreviewIn": {
+        "properties": {
+          "menu_price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Menu Price"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeItemIn"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "menu_price",
+          "items"
+        ],
+        "title": "RecipePreviewIn"
+      },
+      "RecipeReplaceIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeItemIn"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RecipeReplaceIn"
+      },
+      "SeedRequest": {
+        "properties": {
+          "reset": {
+            "type": "boolean",
+            "title": "Reset",
+            "default": true
+          },
+          "seed_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed Date"
+          }
+        },
+        "type": "object",
+        "title": "SeedRequest"
+      },
+      "SeedResponse": {
+        "properties": {
+          "seeded": {
+            "type": "boolean",
+            "title": "Seeded"
+          },
+          "ingredients_count": {
+            "type": "integer",
+            "title": "Ingredients Count"
+          },
+          "products_count": {
+            "type": "integer",
+            "title": "Products Count"
+          },
+          "recipe_items_count": {
+            "type": "integer",
+            "title": "Recipe Items Count"
+          },
+          "lots_count": {
+            "type": "integer",
+            "title": "Lots Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seeded",
+          "ingredients_count",
+          "products_count",
+          "recipe_items_count",
+          "lots_count"
+        ],
+        "title": "SeedResponse"
+      },
+      "SettingsOut": {
+        "properties": {
+          "service_level": {
+            "type": "number",
+            "title": "Service Level"
+          },
+          "z": {
+            "type": "number",
+            "title": "Z"
+          },
+          "holding_rate": {
+            "type": "number",
+            "title": "Holding Rate"
+          },
+          "critical_margin": {
+            "type": "number",
+            "title": "Critical Margin"
+          },
+          "abc_a": {
+            "type": "number",
+            "title": "Abc A"
+          },
+          "abc_b": {
+            "type": "number",
+            "title": "Abc B"
+          },
+          "days_per_year": {
+            "type": "integer",
+            "title": "Days Per Year"
+          },
+          "vat_rate": {
+            "type": "number",
+            "title": "Vat Rate"
+          },
+          "cv": {
+            "type": "number",
+            "title": "Cv"
+          },
+          "review_period_days": {
+            "type": "integer",
+            "title": "Review Period Days"
+          },
+          "ma_min_days": {
+            "type": "integer",
+            "title": "Ma Min Days"
+          },
+          "ma_max_days": {
+            "type": "integer",
+            "title": "Ma Max Days"
+          },
+          "order_policy": {
+            "type": "string",
+            "enum": [
+              "shelf_life_capped",
+              "eoq"
+            ],
+            "title": "Order Policy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_level",
+          "z",
+          "holding_rate",
+          "critical_margin",
+          "abc_a",
+          "abc_b",
+          "days_per_year",
+          "vat_rate",
+          "cv",
+          "review_period_days",
+          "ma_min_days",
+          "ma_max_days",
+          "order_policy"
+        ],
+        "title": "SettingsOut"
+      },
+      "SettingsUpdate": {
+        "properties": {
+          "service_level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Level"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          },
+          "holding_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holding Rate"
+          },
+          "critical_margin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical Margin"
+          },
+          "abc_a": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abc A"
+          },
+          "abc_b": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abc B"
+          },
+          "days_per_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Per Year"
+          },
+          "vat_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Rate"
+          },
+          "cv": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv"
+          },
+          "review_period_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Period Days"
+          },
+          "ma_min_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ma Min Days"
+          },
+          "ma_max_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ma Max Days"
+          },
+          "order_policy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "shelf_life_capped",
+                  "eoq"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Policy"
+          }
+        },
+        "type": "object",
+        "title": "SettingsUpdate"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
