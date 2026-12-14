@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from kds.api.errors import register_exception_handlers
 from kds.api.routers import (
     admin,
+    analysis,
     dashboard,
     data,
     health,
@@ -47,6 +48,8 @@ def create_app() -> FastAPI:
     app.include_router(suggestions.router)
     app.include_router(dashboard.router)
     app.include_router(data.router)
+    app.include_router(analysis.analysis_router)
+    app.include_router(analysis.scenarios_router)
     app.include_router(admin.router)
 
     return app

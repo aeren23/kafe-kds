@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 from datetime import date
 from pathlib import Path
@@ -9,10 +10,16 @@ from pathlib import Path
 import typer
 
 from kds.api.main import create_app
+from kds.core.formulas import gross_qty
+from kds.core.scenario import ScenarioProductInput, ScenarioRecipeLine, run_price_scenario
+from kds.data.dataset import load_seed_dataset
 from kds.db.session import get_session_factory
+from kds.services.analysis import simulate_price_increase
 from kds.services.seeding import seed_database
 
-app = typer.Typer(help="Kafe KDS yönetim ve simülasyon komutları.")
+app = typer.Typer(help="Kafe KDS yönetim, raporlama ve simülasyon komutları.")
+report_app = typer.Typer(help="Analiz ve senaryo raporlama komutları.")
+app.add_typer(report_app, name="report")
 
 
 @app.command()
@@ -46,6 +53,143 @@ def export_openapi(
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     typer.echo(f"OpenAPI exported to {out}")
+
+
+@report_app.command("scenarios")
+def report_scenarios(
+    out: Path = typer.Option(
+        Path("../docs/scenarios_report.csv"), "--out", help="Çıktı CSV dosyası yolu."
+    ),
+    source: str = typer.Option("dataset", "--source", help="Veri kaynağı: dataset veya db."),
+) -> None:
+    """Tüm ham maddeler için {0.10, 0.20, 0.30, 0.50} × eşikler {0.60, 0.75, 0.80} zam raporu."""
+    rates = (0.10, 0.20, 0.30, 0.50)
+    thresholds = (0.60, 0.75, 0.80)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rows_written = 0
+
+    with out.open("w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.writer(f)
+        writer.writerow(
+            [
+                "ingredient_code",
+                "ingredient_name",
+                "rate",
+                "threshold",
+                "product_code",
+                "product_name",
+                "current_cost",
+                "new_cost",
+                "current_margin",
+                "new_margin",
+                "change_pp",
+                "below_threshold",
+                "breakeven_increase",
+                "affected_count",
+                "below_count",
+            ]
+        )
+
+        if source == "db":
+            from sqlalchemy import select
+
+            from kds.db.models import Ingredient
+
+            session = get_session_factory()()
+            try:
+                ings = session.scalars(select(Ingredient).order_by(Ingredient.code)).all()
+                for ing in ings:
+                    for rate in rates:
+                        for thr in thresholds:
+                            _t, _sel, summary = simulate_price_increase(
+                                session, changes=[(ing.id, rate)], threshold=thr
+                            )
+                            for res in summary.results:
+                                if not res.affected:
+                                    continue
+                                brk = res.breakeven_increases.get(ing.code)
+                                writer.writerow(
+                                    [
+                                        ing.code,
+                                        ing.name,
+                                        f"{rate:.2f}",
+                                        f"{thr:.2f}",
+                                        res.code,
+                                        res.name,
+                                        round(res.current_cost, 2),
+                                        round(res.new_cost, 2),
+                                        round(res.current_margin, 4),
+                                        round(res.new_margin, 4),
+                                        round(res.change_pp, 2),
+                                        res.below_threshold,
+                                        round(brk, 4) if brk is not None else "",
+                                        summary.affected_count,
+                                        summary.below_count,
+                                    ]
+                                )
+                                rows_written += 1
+            finally:
+                session.close()
+        elif source == "dataset":
+            ds = load_seed_dataset()
+            ing_by_code = {i.code: i for i in ds.ingredients}
+            scenario_products = [
+                ScenarioProductInput(
+                    code=prod.code,
+                    name=prod.name,
+                    menu_price=prod.menu_price,
+                    lines=[
+                        ScenarioRecipeLine(
+                            ingredient_code=r.ingredient_code,
+                            gross_quantity=gross_qty(
+                                r.net_quantity, ing_by_code[r.ingredient_code].waste_rate
+                            ),
+                            unit_price=ing_by_code[r.ingredient_code].unit_price,
+                        )
+                        for r in ds.recipe_items
+                        if r.product_code == prod.code
+                    ],
+                )
+                for prod in ds.products
+            ]
+            for ing in ds.ingredients:
+                for rate in rates:
+                    for thr in thresholds:
+                        summary = run_price_scenario(
+                            products=scenario_products,
+                            changes={ing.code: rate},
+                            vat_rate=ds.parameters.vat_rate,
+                            critical_margin=thr,
+                        )
+                        for res in summary.results:
+                            if not res.affected:
+                                continue
+                            brk = res.breakeven_increases.get(ing.code)
+                            writer.writerow(
+                                [
+                                    ing.code,
+                                    ing.name,
+                                    f"{rate:.2f}",
+                                    f"{thr:.2f}",
+                                    res.code,
+                                    res.name,
+                                    round(res.current_cost, 2),
+                                    round(res.new_cost, 2),
+                                    round(res.current_margin, 4),
+                                    round(res.new_margin, 4),
+                                    round(res.change_pp, 2),
+                                    res.below_threshold,
+                                    round(brk, 4) if brk is not None else "",
+                                    summary.affected_count,
+                                    summary.below_count,
+                                ]
+                            )
+                            rows_written += 1
+        else:
+            raise typer.BadParameter("source yalnızca 'dataset' veya 'db' olabilir.")
+
+    typer.echo(f"Scenarios report written to {out} ({rows_written} rows)")
 
 
 if __name__ == "__main__":
