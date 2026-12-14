@@ -689,6 +689,728 @@
         }
       }
     },
+    "/sales": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Create Sale",
+        "description": "Record a sale, deduct FIFO recipe ingredients, and create reorder suggestions.",
+        "operationId": "create_sale_sales_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleResultOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "List Sales",
+        "description": "List sales with line items.",
+        "operationId": "list_sales_sales_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SaleOut"
+                  },
+                  "title": "Response List Sales Sales Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/receipts": {
+      "post": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "Create Receipt",
+        "description": "Record a supplier delivery lot and close matching APPROVED suggestion.",
+        "operationId": "create_receipt_stock_receipts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockReceiptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLotOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/adjustments": {
+      "post": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "Create Adjustment",
+        "description": "Record a WASTE deduction or physical COUNT adjustment.",
+        "operationId": "create_adjustment_stock_adjustments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAdjustmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockAdjustmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/expire": {
+      "post": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "Trigger Expire",
+        "description": "Manually write off lots whose expiry date has passed.",
+        "operationId": "trigger_expire_stock_expire_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockExpireIn",
+                "default": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockExpireOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/status": {
+      "get": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "Get Stock Status",
+        "description": "Return live stock levels, IP, d_bar, SS, ROP, EOQ, coverage days, and alert status.",
+        "operationId": "get_stock_status_stock_status_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IngredientStockStatusOut"
+                  },
+                  "title": "Response Get Stock Status Stock Status Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/lots": {
+      "get": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "List Lots",
+        "description": "List stock lots ordered by expiry date.",
+        "operationId": "list_lots_stock_lots_get",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockLotOut"
+                  },
+                  "title": "Response List Lots Stock Lots Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/movements": {
+      "get": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "List Movements",
+        "description": "List stock movements.",
+        "operationId": "list_movements_stock_movements_get",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ingredient Id"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockMovementOut"
+                  },
+                  "title": "Response List Movements Stock Movements Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/purchase-suggestions": {
+      "get": {
+        "tags": [
+          "purchase-suggestions"
+        ],
+        "summary": "List Suggestions",
+        "description": "List purchase suggestions optionally filtered by status.",
+        "operationId": "list_suggestions_purchase_suggestions_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseSuggestionOut"
+                  },
+                  "title": "Response List Suggestions Purchase Suggestions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/purchase-suggestions/evaluate": {
+      "post": {
+        "tags": [
+          "purchase-suggestions"
+        ],
+        "summary": "Evaluate All Reorders",
+        "description": "Evaluate all active ingredients and create PENDING suggestions where IP <= ROP.",
+        "operationId": "evaluate_all_reorders_purchase_suggestions_evaluate_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluateReordersOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/purchase-suggestions/{suggestion_id}/decision": {
+      "post": {
+        "tags": [
+          "purchase-suggestions"
+        ],
+        "summary": "Decide Suggestion",
+        "description": "Approve or reject a PENDING purchase suggestion.",
+        "operationId": "decide_suggestion_purchase_suggestions__suggestion_id__decision_post",
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Suggestion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseSuggestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Get Dashboard",
+        "description": "Return critical stocks, pending suggestions, margin warnings, and expiring lots.",
+        "operationId": "get_dashboard_dashboard_get",
+        "parameters": [
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Threshold"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/import/sales": {
+      "post": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Import Sales",
+        "description": "Import synthetic/historical sales CSV (date, product_code, quantity) in lenient mode.",
+        "operationId": "import_sales_data_import_sales_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_sales_data_import_sales_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSalesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/export/{dataset}": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Export Dataset",
+        "description": "Export requested dataset as downloadable CSV.",
+        "operationId": "export_dataset_data_export__dataset__get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/seed": {
       "post": {
         "tags": [
@@ -784,6 +1506,236 @@
         ],
         "title": "AffectedProductOut"
       },
+      "Body_import_sales_data_import_sales_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_sales_data_import_sales_post"
+      },
+      "DashboardCountsOut": {
+        "properties": {
+          "critical": {
+            "type": "integer",
+            "title": "Critical"
+          },
+          "pending_suggestions": {
+            "type": "integer",
+            "title": "Pending Suggestions"
+          },
+          "margin_warnings": {
+            "type": "integer",
+            "title": "Margin Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "critical",
+          "pending_suggestions",
+          "margin_warnings"
+        ],
+        "title": "DashboardCountsOut"
+      },
+      "DashboardOut": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/DashboardCountsOut"
+          },
+          "critical_stocks": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientStockStatusOut"
+            },
+            "type": "array",
+            "title": "Critical Stocks"
+          },
+          "pending_suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseSuggestionOut"
+            },
+            "type": "array",
+            "title": "Pending Suggestions"
+          },
+          "margin_warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ProductCostOut"
+            },
+            "type": "array",
+            "title": "Margin Warnings"
+          },
+          "expiring_lots": {
+            "items": {
+              "$ref": "#/components/schemas/ExpiringLotOut"
+            },
+            "type": "array",
+            "title": "Expiring Lots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "threshold",
+          "counts",
+          "critical_stocks",
+          "pending_suggestions",
+          "margin_warnings",
+          "expiring_lots"
+        ],
+        "title": "DashboardOut"
+      },
+      "DeductionOut": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "ingredient_code": {
+            "type": "string",
+            "title": "Ingredient Code"
+          },
+          "ingredient_name": {
+            "type": "string",
+            "title": "Ingredient Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "ingredient_code",
+          "ingredient_name",
+          "unit",
+          "quantity"
+        ],
+        "title": "DeductionOut"
+      },
+      "EvaluateReordersOut": {
+        "properties": {
+          "created_count": {
+            "type": "integer",
+            "title": "Created Count"
+          },
+          "created": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseSuggestionOut"
+            },
+            "type": "array",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_count",
+          "created"
+        ],
+        "title": "EvaluateReordersOut"
+      },
+      "ExpiredLotOut": {
+        "properties": {
+          "lot_id": {
+            "type": "integer",
+            "title": "Lot Id"
+          },
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "ingredient_code": {
+            "type": "string",
+            "title": "Ingredient Code"
+          },
+          "expired_quantity": {
+            "type": "number",
+            "title": "Expired Quantity"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiry Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lot_id",
+          "ingredient_id",
+          "ingredient_code",
+          "expired_quantity",
+          "expiry_date"
+        ],
+        "title": "ExpiredLotOut"
+      },
+      "ExpiringLotOut": {
+        "properties": {
+          "lot_id": {
+            "type": "integer",
+            "title": "Lot Id"
+          },
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "ingredient_code": {
+            "type": "string",
+            "title": "Ingredient Code"
+          },
+          "ingredient_name": {
+            "type": "string",
+            "title": "Ingredient Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "remaining_quantity": {
+            "type": "number",
+            "title": "Remaining Quantity"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiry Date"
+          },
+          "days_remaining": {
+            "type": "integer",
+            "title": "Days Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lot_id",
+          "ingredient_id",
+          "ingredient_code",
+          "ingredient_name",
+          "unit",
+          "remaining_quantity",
+          "expiry_date",
+          "days_remaining"
+        ],
+        "title": "ExpiringLotOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -814,6 +1766,42 @@
           "database"
         ],
         "title": "HealthOut"
+      },
+      "ImportSalesOut": {
+        "properties": {
+          "rows_processed": {
+            "type": "integer",
+            "title": "Rows Processed"
+          },
+          "sales_created": {
+            "type": "integer",
+            "title": "Sales Created"
+          },
+          "total_units_sold": {
+            "type": "integer",
+            "title": "Total Units Sold"
+          },
+          "unmet_records_count": {
+            "type": "integer",
+            "title": "Unmet Records Count"
+          },
+          "unmet_by_ingredient": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Unmet By Ingredient"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows_processed",
+          "sales_created",
+          "total_units_sold",
+          "unmet_records_count",
+          "unmet_by_ingredient"
+        ],
+        "title": "ImportSalesOut"
       },
       "IngredientCreate": {
         "properties": {
@@ -962,6 +1950,134 @@
           "created_at"
         ],
         "title": "IngredientOut"
+      },
+      "IngredientStockStatusOut": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "on_hand": {
+            "type": "number",
+            "title": "On Hand"
+          },
+          "on_order": {
+            "type": "number",
+            "title": "On Order"
+          },
+          "ip": {
+            "type": "number",
+            "title": "Ip"
+          },
+          "d_bar": {
+            "type": "number",
+            "title": "D Bar"
+          },
+          "d_bar_source": {
+            "type": "string",
+            "title": "D Bar Source"
+          },
+          "sigma": {
+            "type": "number",
+            "title": "Sigma"
+          },
+          "ss": {
+            "type": "number",
+            "title": "Ss"
+          },
+          "rop": {
+            "type": "number",
+            "title": "Rop"
+          },
+          "eoq": {
+            "type": "number",
+            "title": "Eoq"
+          },
+          "eoq_capped": {
+            "type": "number",
+            "title": "Eoq Capped"
+          },
+          "capped": {
+            "type": "boolean",
+            "title": "Capped"
+          },
+          "coverage_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Days"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "nearest_expiry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nearest Expiry"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "title": "Lead Time Days"
+          },
+          "shelf_life_days": {
+            "type": "integer",
+            "title": "Shelf Life Days"
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Unit Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "code",
+          "name",
+          "unit",
+          "on_hand",
+          "on_order",
+          "ip",
+          "d_bar",
+          "d_bar_source",
+          "sigma",
+          "ss",
+          "rop",
+          "eoq",
+          "eoq_capped",
+          "capped",
+          "coverage_days",
+          "status",
+          "nearest_expiry",
+          "lead_time_days",
+          "shelf_life_days",
+          "unit_price"
+        ],
+        "title": "IngredientStockStatusOut"
       },
       "IngredientUpdate": {
         "properties": {
@@ -1454,6 +2570,109 @@
         "type": "object",
         "title": "ProductUpdate"
       },
+      "PurchaseSuggestionOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "ingredient_code": {
+            "type": "string",
+            "title": "Ingredient Code"
+          },
+          "ingredient_name": {
+            "type": "string",
+            "title": "Ingredient Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "rop_at_creation": {
+            "type": "number",
+            "title": "Rop At Creation"
+          },
+          "ip_at_creation": {
+            "type": "number",
+            "title": "Ip At Creation"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expected_delivery": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Delivery"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ingredient_id",
+          "ingredient_code",
+          "ingredient_name",
+          "unit",
+          "quantity",
+          "status",
+          "reason",
+          "rop_at_creation",
+          "ip_at_creation",
+          "created_at",
+          "decided_at",
+          "expected_delivery",
+          "received_at"
+        ],
+        "title": "PurchaseSuggestionOut"
+      },
       "RecipeDetailOut": {
         "properties": {
           "product_id": {
@@ -1619,6 +2838,194 @@
           "items"
         ],
         "title": "RecipeReplaceIn"
+      },
+      "SaleCreateIn": {
+        "properties": {
+          "sold_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SaleItemIn"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SaleCreateIn"
+      },
+      "SaleItemDetailOut": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_code": {
+            "type": "string",
+            "title": "Product Code"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Unit Price"
+          },
+          "unit_cost": {
+            "type": "number",
+            "title": "Unit Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "quantity",
+          "unit_price",
+          "unit_cost"
+        ],
+        "title": "SaleItemDetailOut"
+      },
+      "SaleItemIn": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
+          },
+          "quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "SaleItemIn"
+      },
+      "SaleOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "sold_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sold At"
+          },
+          "total_amount": {
+            "type": "number",
+            "title": "Total Amount"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SaleItemDetailOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sold_at",
+          "total_amount",
+          "source",
+          "items"
+        ],
+        "title": "SaleOut"
+      },
+      "SaleResultOut": {
+        "properties": {
+          "sale_id": {
+            "type": "integer",
+            "title": "Sale Id"
+          },
+          "sold_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sold At"
+          },
+          "total_amount": {
+            "type": "number",
+            "title": "Total Amount"
+          },
+          "deductions": {
+            "items": {
+              "$ref": "#/components/schemas/DeductionOut"
+            },
+            "type": "array",
+            "title": "Deductions"
+          },
+          "new_suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionBriefOut"
+            },
+            "type": "array",
+            "title": "New Suggestions"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sale_id",
+          "sold_at",
+          "total_amount",
+          "deductions",
+          "new_suggestions",
+          "warnings"
+        ],
+        "title": "SaleResultOut"
       },
       "SeedRequest": {
         "properties": {
@@ -1922,6 +3329,425 @@
         },
         "type": "object",
         "title": "SettingsUpdate"
+      },
+      "StockAdjustmentIn": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "WASTE",
+              "COUNT"
+            ],
+            "title": "Type"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "counted_quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counted Quantity"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "type"
+        ],
+        "title": "StockAdjustmentIn"
+      },
+      "StockAdjustmentOut": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "delta_quantity": {
+            "type": "number",
+            "title": "Delta Quantity"
+          },
+          "movement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockMovementOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "type",
+          "delta_quantity",
+          "movement"
+        ],
+        "title": "StockAdjustmentOut"
+      },
+      "StockExpireIn": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "title": "StockExpireIn"
+      },
+      "StockExpireOut": {
+        "properties": {
+          "expired_count": {
+            "type": "integer",
+            "title": "Expired Count"
+          },
+          "expired_lots": {
+            "items": {
+              "$ref": "#/components/schemas/ExpiredLotOut"
+            },
+            "type": "array",
+            "title": "Expired Lots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expired_count",
+          "expired_lots"
+        ],
+        "title": "StockExpireOut"
+      },
+      "StockLotOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "ingredient_code": {
+            "type": "string",
+            "title": "Ingredient Code"
+          },
+          "ingredient_name": {
+            "type": "string",
+            "title": "Ingredient Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "received_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Received Date"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiry Date"
+          },
+          "initial_quantity": {
+            "type": "number",
+            "title": "Initial Quantity"
+          },
+          "remaining_quantity": {
+            "type": "number",
+            "title": "Remaining Quantity"
+          },
+          "unit_cost": {
+            "type": "number",
+            "title": "Unit Cost"
+          },
+          "purchase_suggestion_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Suggestion Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ingredient_id",
+          "ingredient_code",
+          "ingredient_name",
+          "unit",
+          "received_date",
+          "expiry_date",
+          "initial_quantity",
+          "remaining_quantity",
+          "unit_cost",
+          "purchase_suggestion_id"
+        ],
+        "title": "StockLotOut"
+      },
+      "StockMovementOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "ingredient_code": {
+            "type": "string",
+            "title": "Ingredient Code"
+          },
+          "ingredient_name": {
+            "type": "string",
+            "title": "Ingredient Name"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "sale_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ingredient_id",
+          "ingredient_code",
+          "ingredient_name",
+          "lot_id",
+          "sale_id",
+          "type",
+          "quantity",
+          "occurred_at",
+          "note"
+        ],
+        "title": "StockMovementOut"
+      },
+      "StockReceiptIn": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          },
+          "received_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Date"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          },
+          "purchase_suggestion_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Suggestion Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "quantity"
+        ],
+        "title": "StockReceiptIn"
+      },
+      "SuggestionBriefOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "ingredient_code": {
+            "type": "string",
+            "title": "Ingredient Code"
+          },
+          "ingredient_name": {
+            "type": "string",
+            "title": "Ingredient Name"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ingredient_id",
+          "ingredient_code",
+          "ingredient_name",
+          "quantity",
+          "status",
+          "reason"
+        ],
+        "title": "SuggestionBriefOut"
+      },
+      "SuggestionDecisionIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "SuggestionDecisionIn"
       },
       "ValidationError": {
         "properties": {
