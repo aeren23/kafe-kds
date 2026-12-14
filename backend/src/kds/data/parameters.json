@@ -1,0 +1,15 @@
+{
+  "service_level": 0.95,
+  "z": 1.65,
+  "holding_rate": 0.2,
+  "critical_margin": 0.6,
+  "abc_a": 0.8,
+  "abc_b": 0.95,
+  "days_per_year": 365,
+  "vat_rate": 0.1,
+  "cv": 0.25,
+  "review_period_days": 7,
+  "ma_min_days": 14,
+  "ma_max_days": 28,
+  "order_policy": "shelf_life_capped"
+}

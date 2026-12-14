@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kds
+      POSTGRES_PASSWORD: kds
+      POSTGRES_DB: kds
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kds -d kds"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://kds:kds@db:5432/kds
+      ALLOW_ADMIN: "true"
+      TZ: Europe/Istanbul
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "alembic upgrade head && kds seed && uvicorn kds.api.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  pgdata:
