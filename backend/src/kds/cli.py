@@ -16,10 +16,14 @@ from kds.data.dataset import load_seed_dataset
 from kds.db.session import get_session_factory
 from kds.services.analysis import simulate_price_increase
 from kds.services.seeding import seed_database
+from kds.sim.demand import write_demand_bundle
+from kds.sim.experiments import analyze_run_dir, run_experiments
 
 app = typer.Typer(help="Kafe KDS yönetim, raporlama ve simülasyon komutları.")
 report_app = typer.Typer(help="Analiz ve senaryo raporlama komutları.")
+sim_app = typer.Typer(help="Sentetik talep, simülasyon ve istatistiksel analiz komutları.")
 app.add_typer(report_app, name="report")
+app.add_typer(sim_app, name="sim")
 
 
 @app.command()
@@ -190,6 +194,34 @@ def report_scenarios(
             raise typer.BadParameter("source yalnızca 'dataset' veya 'db' olabilir.")
 
     typer.echo(f"Scenarios report written to {out} ({rows_written} rows)")
+
+
+@sim_app.command("generate")
+def sim_generate(
+    out: Path = typer.Option(Path("sim_output/demand"), "--out", help="Çıktı klasörü."),
+) -> None:
+    """30 tekrarlı sentetik Poisson talep CSV dosyalarını ve manifest.json üretir."""
+    manifest = write_demand_bundle(out)
+    typer.echo(f"Demand bundle written to {manifest}")
+
+
+@sim_app.command("run")
+def sim_run(
+    scenario: str = typer.Option("base", "--scenario", help="Senaryo adı: base, all veya tek ad."),
+    out: Path = typer.Option(Path("sim_output/run"), "--out", help="Çıktı klasörü."),
+) -> None:
+    """Belirtilen simülasyon senaryo(lar)ını çalıştırır ve istatistiksel özet üretir."""
+    run_dir = run_experiments(scenario=scenario, out_dir=out)
+    typer.echo(f"Simulation completed in {run_dir}")
+
+
+@sim_app.command("analyze")
+def sim_analyze(
+    run_dir: Path = typer.Argument(..., help="results_long.csv içeren simülasyon klasörü."),
+) -> None:
+    """Mevcut simülasyon sonuçları üzerinde Wilcoxon ve bootstrap testlerini yeniden çalıştırır."""
+    summary = analyze_run_dir(run_dir)
+    typer.echo(f"Analysis summary written to {summary}")
 
 
 if __name__ == "__main__":
