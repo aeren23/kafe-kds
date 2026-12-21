@@ -106,7 +106,7 @@ def report_scenarios(
                 for ing in ings:
                     for rate in rates:
                         for thr in thresholds:
-                            _t, _sel, summary = simulate_price_increase(
+                            _t, _sel, summary, _active = simulate_price_increase(
                                 session, changes=[(ing.id, rate)], threshold=thr
                             )
                             for res in summary.results:

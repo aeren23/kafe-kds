@@ -1,8 +1,8 @@
 # Geliştirme İlerleme Kaydı
 
-**Son güncelleme:** 2026-12-15  
+**Son güncelleme:** 2026-12-21  
 **Repo yolu:** `C:\Users\alihe\projects\kafe-kds`  
-**Durum:** Tüm backend geliştirme, simülasyon, istatistiksel analiz ve dokümantasyon adımları tamamlandı ve doğrulandı.
+**Durum:** Tüm backend geliştirme, simülasyon, istatistiksel analiz, API denetimi ve frontend teslim dokümantasyonu tamamlandı ve doğrulandı.
 
 ---
 
@@ -33,6 +33,12 @@
    - Ön kayıtlı `docs/simulation_assumptions.md` (A1–A8) ve `docs/analysis_plan.md` simülasyon çalıştırılmadan önce commit edildi.
    - 30 tekrarlı sentetik Poisson talep üretici, günlük FIFO/SKT simülatörü (`P1`, `P2`, `P3`), 12 duyarlılık senaryosu, Wilcoxon işaretli sıralar testi ve %95 percentile bootstrap analizi tamamlandı; ön bulgular `docs/results_preview.md` dosyasına kaydedildi.
 
-7. **Adım 6 — Dokümantasyon ve Son Doğrulamalar**
+7. **Adım 6 — Dokümantasyon ve İlk Docker Doğrulaması** (`2c17386`)
    - Türkçe `README.md` tamamlandı.
-   - `ruff check`, SQLite ve PostgreSQL üzerinde tüm 45 test ve canlı `uvicorn` `/health` + `/products/costs` uçtan uca kontrolü doğrulandı.
+   - `ruff check`, SQLite ve PostgreSQL üzerinde tüm 45 test ve canlı Docker `/health` + `/dashboard` uçtan uca kontrolü doğrulandı.
+
+8. **Adım 7 — API Denetimi, Eksik Uç Noktalar ve Frontend Teslimi** (`6b94ce3` + son inceleme)
+   - `GET /stock/movements?type=...`, `GET /purchase-suggestions?status=...`, `GET /stock/status?status=...&sort_by=...` için `Literal` + `422 VALIDATION`, `PUT /settings` çapraz alan doğrulaması, ileri tarihli parti izolasyonu (`received_date <= as_of`), reçetesiz ürün `below_threshold` düzeltmesi ve `code`/`name`/`product_code` boşluk temizleme eklendi.
+   - Yeni uç noktalar/alanlar: `DELETE /ingredients/{id}`, `DELETE /products/{id}`, `GET /ingredients/price-history`, `GET /sales/{id}`, `GET /purchase-suggestions/{id}`, `GET /stock/unmet-demands`, `stock/status` filtre/sıralama ve `active`, `stock/lots?only_active=true`, `adjustments` içinde `new_suggestions`, `dashboard` içinde `reorder_stocks`/`stock_alerts`/`today_*`, `export` için `unmet-demands` ve `price-history` (toplam 8), `ScenarioProductOut.active`.
+   - Son inceleme düzeltmeleri: `kds report scenarios --source db` 4'lü tuple açılımı, ileri tarihli mal kabulün bugünkü kısa ömürlü partileri erken SKT'ye düşürmemesi, `estimate_daily_demands(..., as_of=...)` tarih sınırı ve reçetesiz ürün senaryo marj kontrolü.
+   - `docs/FRONTEND_HANDOFF.md`, güncel `docs/openapi.json`, `docs/naming_map.md`, `frontend/README.md` ve `backend/tests/integration/test_api_audit.py` eklendi.

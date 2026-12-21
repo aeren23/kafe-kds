@@ -234,9 +234,12 @@ def receive_stock(
     if ing is None:
         raise AppError(404, "NOT_FOUND", f"Ham madde bulunamadı: id={ingredient_id}")
 
-    eff_date = received_date or today()
+    today_date = today()
+    eff_date = received_date or today_date
     eff_dt = now() if received_date is None else datetime.combine(eff_date, time(9, 0))
-    expire_lots(session, as_of=eff_date, occurred_at=eff_dt, commit=False)
+    expire_as_of = min(eff_date, today_date)
+    expire_dt = now() if eff_date > today_date else eff_dt
+    expire_lots(session, as_of=expire_as_of, occurred_at=expire_dt, commit=False)
 
     linked_suggestion: PurchaseSuggestion | None = None
     if purchase_suggestion_id is not None:

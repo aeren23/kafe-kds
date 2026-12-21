@@ -76,7 +76,7 @@ def run_price_scenario(
             ln.ingredient_code in changes and changes[ln.ingredient_code] != 0.0
             for ln in prod.lines
         )
-        below = new_margin < critical_margin
+        below = bool(prod.lines) and (new_margin < critical_margin)
 
         breakevens: dict[str, float | None] = {}
         for ln in prod.lines:

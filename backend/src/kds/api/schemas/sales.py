@@ -4,13 +4,21 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class SaleItemIn(BaseModel):
     product_id: int | None = None
     product_code: str | None = None
     quantity: int = Field(gt=0)
+
+    @field_validator("product_code", mode="before")
+    @classmethod
+    def _strip_product_code(cls, v: object) -> object:
+        if isinstance(v, str):
+            stripped = v.strip()
+            return stripped or None
+        return v
 
     @model_validator(mode="after")
     def _check_identifier(self) -> SaleItemIn:

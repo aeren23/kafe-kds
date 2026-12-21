@@ -51,9 +51,10 @@ def estimate_daily_demands(
     if not ingredients:
         return {}
 
-    min_dt, max_dt = session.execute(
-        select(func.min(Sale.sold_at), func.max(Sale.sold_at))
-    ).one()
+    sale_range_stmt = select(func.min(Sale.sold_at), func.max(Sale.sold_at))
+    if as_of is not None:
+        sale_range_stmt = sale_range_stmt.where(Sale.sold_at <= datetime.combine(as_of, time.max))
+    min_dt, max_dt = session.execute(sale_range_stmt).one()
 
     use_ma = False
     window_days = 0

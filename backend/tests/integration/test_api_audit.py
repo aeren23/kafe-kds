@@ -1,11 +1,18 @@
 """Comprehensive API audit and edge-case integration tests for frontend handoff."""
 
+import csv
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
+from typer.testing import CliRunner
 
+import kds.cli as cli_mod
 from kds.config import get_settings
+from kds.core.scenario import ScenarioProductInput, run_price_scenario
+from kds.services.demand import estimate_daily_demands
 
 
 def _assert_error_envelope(resp, status_code: int, error_code: str) -> dict:
@@ -186,13 +193,26 @@ def test_sales_edge_cases_and_future_dated_lot_isolation(
         "PRODUCT_HAS_NO_RECIPE",
     )
 
-    # Duplicate product lines summed and GET /sales/{id} works
+    # Whitespace handling on SaleItemIn.product_code
+    _assert_error_envelope(
+        client.post(
+            "/sales",
+            json={
+                "sold_at": f"{seed_date.isoformat()}T11:00:00",
+                "items": [{"product_code": "   ", "quantity": 1}],
+            },
+        ),
+        422,
+        "VALIDATION",
+    )
+
+    # Duplicate product lines summed (including stripped whitespace) and GET /sales/{id} works
     r = client.post(
         "/sales",
         json={
             "sold_at": f"{seed_date.isoformat()}T11:00:00",
             "items": [
-                {"product_code": "U01", "quantity": 1},
+                {"product_code": " U01 ", "quantity": 1},
                 {"product_code": "U01", "quantity": 2},
             ],
         },
@@ -225,6 +245,12 @@ def test_sales_edge_cases_and_future_dated_lot_isolation(
         s["code"]: s for s in client.get(f"/stock/status?as_of={seed_date.isoformat()}").json()
     }["H01"]["on_hand"]
     assert milk_today == pytest.approx(milk_before, abs=0.01)
+
+    # Future-dated receipt for H01 must NOT prematurely expire short-lived H15 (3-day shelf life)
+    h15_today = {
+        s["code"]: s for s in client.get(f"/stock/status?as_of={seed_date.isoformat()}").json()
+    }["H15"]["on_hand"]
+    assert h15_today == pytest.approx(320.0, abs=0.01)
 
     milk_future = {
         s["code"]: s for s in client.get(f"/stock/status?as_of={future_date.isoformat()}").json()
@@ -422,3 +448,43 @@ def test_admin_seed_forbidden_when_disabled(client: TestClient, monkeypatch) -> 
     finally:
         monkeypatch.delenv("ALLOW_ADMIN", raising=False)
         get_settings.cache_clear()
+
+
+def test_cli_report_scenarios_db_and_demand_as_of_and_empty_recipe_scenario(
+    client: TestClient, db_engine, db_session, seed_date: date, tmp_path: Path, monkeypatch
+) -> None:
+    # 1. CLI `kds report scenarios --source db` handles 4-tuple return from simulate_price_increase
+    factory = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(cli_mod, "get_session_factory", lambda: factory)
+    out_csv = tmp_path / "scenarios_db.csv"
+    res = CliRunner().invoke(
+        cli_mod.app, ["report", "scenarios", "--source", "db", "--out", str(out_csv)]
+    )
+    assert res.exit_code == 0, res.output
+    with out_csv.open(newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 65 * 4 * 3
+
+    # 2. estimate_daily_demands honors as_of when sales exist 15 days in the future
+    csv_lines = ["date,product_code,quantity"]
+    for offset in range(15):
+        csv_lines.append(f"{(seed_date + timedelta(days=offset)).isoformat()},U01,5")
+    imp = client.post(
+        "/data/import/sales",
+        files={"file": ("future_sales.csv", "\n".join(csv_lines).encode(), "text/csv")},
+    )
+    assert imp.status_code == 200
+
+    est_today = estimate_daily_demands(db_session, as_of=seed_date)
+    assert all(e.source == "planned" for e in est_today.values())
+    est_future = estimate_daily_demands(db_session, as_of=seed_date + timedelta(days=14))
+    assert all(e.source == "moving_average" for e in est_future.values())
+
+    # 3. run_price_scenario does not flag empty-recipe products as below_threshold
+    empty_summary = run_price_scenario(
+        products=[ScenarioProductInput(code="UEMPTY", name="Boş", menu_price=100.0, lines=[])],
+        changes={"H01": 0.20},
+        vat_rate=0.10,
+        critical_margin=0.99,
+    )
+    assert empty_summary.results[0].below_threshold is False
