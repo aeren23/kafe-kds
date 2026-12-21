@@ -5,7 +5,7 @@ Bu belge, Bitirme Tezi (Kişi 2: Backend, Veritabanı, İş Mantığı ve Simül
 ## 1. Mimari ve Teknoloji Seçimi
 
 - **Dil ve Çatı:** Python 3.12, FastAPI, Uvicorn, Pydantic v2 (`pydantic-settings`).
-- **Veritabanı ve ORM:** PostgreSQL 16 (Docker Compose üzerinden `5433` portunda), SQLAlchemy 2.0 (sync, `psycopg` v3), Alembic migration yönetimi.
+- **Veritabanı ve ORM:** PostgreSQL 17.6 (Docker Compose üzerinden `5433` portunda), SQLAlchemy 2.0 (sync, `psycopg` v3), Alembic migration yönetimi.
 - **Taşınabilirlik:** Veritabanı modelleri standart SQLAlchemy tipleriyle (`native_enum=False`) tasarlanmıştır; birim/entegrasyon testleri varsayılan olarak bellek içi veya dosya SQLite üzerinde hızlı koşar, `TEST_DATABASE_URL` verildiğinde PostgreSQL üzerinde doğrulanır.
 - **Hesaplama Çekirdeği (`kds.core`):** Veritabanından tamamen bağımsız saf Python fonksiyonlarıdır. Hem REST API servisleri hem de NumPy/SciPy tabanlı simülasyon motoru aynı formülleri kullanır.
 - **Zaman ve Sayısal Hassasiyet:** Tek şubeli kafe kapsamı nedeniyle zaman damgaları `Europe/Istanbul` yerel saatinde naive `datetime` olarak saklanır (`kds/clock.py`). DB sütunları `Numeric` (miktar `18,6`, birim fiyat `18,8`, para `12,2`), çekirdek hesaplamalar yuvarlamasız `float`, API yanıtları ise para/miktar için 2, oranlar (marj, pay) için 4 ondalık basamağa yuvarlanır.
