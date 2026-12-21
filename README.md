@@ -17,7 +17,7 @@ Pamukkale Üniversitesi Mühendislik Fakültesi Lisans Bitirme Tezi kapsamında 
 |---|---|---|
 | **Kişi 1 — Endüstri Mühendisliği** | Elif | Matematiksel model, veri seti (24 ham madde, 15 ürün, 65 reçete satırı), simülasyon varsayımlarının doğrulanması |
 | **Kişi 2 — Backend & Simülasyon** | Ali Eren | `kds.core` hesaplama çekirdeği, veritabanı şeması, FastAPI REST API (G1–G14), Monte Carlo simülasyon ve istatistiksel analiz |
-| **Kişi 3 — Frontend & Editör** | Evla | React tek sayfalık web arayüzü ve tez dokümantasyonu (`frontend/`) |
+| **Kişi 3 — Frontend & Editör** | Evla | React tek sayfalık web arayüzü (9 ekran, `frontend/`) ve tez dokümantasyonu |
 
 ---
 
@@ -73,12 +73,13 @@ Ayrıntılı katmanlı mimari, 11 tablolu ER diyagramı, `POST /sales` sequence 
 
 ## Hızlı Başlangıç
 
-### Tek Komutla Docker Compose (PostgreSQL + Migration + Seed + API)
+### Tek Komutla Docker Compose (PostgreSQL + Migration + Seed + API + Web Arayüzü)
 
 ```powershell
 docker compose up -d --build
 ```
 
+- **Web arayüzü:** `http://localhost:3000` (ayrıntılar: [frontend/README.md](frontend/README.md))
 - **REST API:** `http://localhost:8000`
 - **Swagger UI:** `http://localhost:8000/docs`
 - **Sağlık kontrolü:** `http://localhost:8000/health`

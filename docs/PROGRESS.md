@@ -42,3 +42,11 @@
    - Yeni uç noktalar/alanlar: `DELETE /ingredients/{id}`, `DELETE /products/{id}`, `GET /ingredients/price-history`, `GET /sales/{id}`, `GET /purchase-suggestions/{id}`, `GET /stock/unmet-demands`, `stock/status` filtre/sıralama ve `active`, `stock/lots?only_active=true`, `adjustments` içinde `new_suggestions`, `dashboard` içinde `reorder_stocks`/`stock_alerts`/`today_*`, `export` için `unmet-demands` ve `price-history` (toplam 8), `ScenarioProductOut.active`.
    - Son inceleme düzeltmeleri: `kds report scenarios --source db` 4'lü tuple açılımı, ileri tarihli mal kabulün bugünkü kısa ömürlü partileri erken SKT'ye düşürmemesi, `estimate_daily_demands(..., as_of=...)` tarih sınırı ve reçetesiz ürün senaryo marj kontrolü.
    - `docs/FRONTEND_HANDOFF.md`, güncel `docs/openapi.json`, `docs/naming_map.md`, `frontend/README.md` ve `backend/tests/integration/test_api_audit.py` eklendi.
+
+9. **Adım 8 — Web Arayüzü (Kişi 3 — Evla)**
+   - `frontend/` altında React 19 + TypeScript + Vite tek sayfalık uygulama; FRONTEND_HANDOFF'taki 9 ekranın tamamı (Gösterge Paneli, Satış Girişi, Stok, Sipariş Önerileri, Ham Maddeler, Ürünler & Reçete, Maliyet & Marj, ABC & Zam Senaryosu, Veri & Ayarlar).
+   - API tipleri `docs/openapi.json`'dan üretildi (`npm run gen:api`); birleşik hata zarfı (`INSUFFICIENT_STOCK`, `INVALID_STATE`, `DUPLICATE_CODE`, `FORBIDDEN`) için ekran içi aksiyonlar eklendi.
+   - Yönetici / Kasiyer rol menüleri (yetkilendirmesiz), reçete önizleme, fiyat değişikliğinde etkilenen ürünler banner'ı, Pareto grafiği, salt okunur zam senaryosu, CSV içe/dışa aktarım ve ayar formu.
+   - `docker-compose.yml`'e `web` servisi (nginx, port `3000`) eklendi.
+   - 12 birim testi (Vitest) ve SQLite üzerinde çalışan API'ye karşı uçtan uca kontrol: 3 latte satışında 765,31 ml süt düşümü, yetersiz stokta geri alma, öneri onay → teslim al akışı, süte %20 zamda 6 ürünün maliyet farkı.
+

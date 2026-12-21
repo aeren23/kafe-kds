@@ -31,5 +31,16 @@ services:
     command: >
       sh -c "alembic upgrade head && kds seed && uvicorn kds.api.main:app --host 0.0.0.0 --port 8000"
 
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
 volumes:
   pgdata:
