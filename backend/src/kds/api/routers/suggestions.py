@@ -1,5 +1,7 @@
 """Purchase suggestions router (G9, G10)."""
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -17,7 +19,8 @@ router = APIRouter(prefix="/purchase-suggestions", tags=["purchase-suggestions"]
 
 @router.get("", response_model=list[PurchaseSuggestionOut])
 def list_suggestions(
-    status: str | None = None, db: Session = Depends(get_db)
+    status: Literal["PENDING", "APPROVED", "RECEIVED", "REJECTED"] | None = None,
+    db: Session = Depends(get_db),
 ) -> list[PurchaseSuggestionOut]:
     """List purchase suggestions optionally filtered by status."""
     return [suggestion_to_out(s) for s in sug_svc.list_suggestions(db, status=status)]
@@ -33,6 +36,12 @@ def evaluate_all_reorders(db: Session = Depends(get_db)) -> EvaluateReordersOut:
         created_count=len(created),
         created=[suggestion_to_out(s) for s in created],
     )
+
+
+@router.get("/{suggestion_id}", response_model=PurchaseSuggestionOut)
+def get_suggestion(suggestion_id: int, db: Session = Depends(get_db)) -> PurchaseSuggestionOut:
+    """Get a single purchase suggestion by ID."""
+    return suggestion_to_out(sug_svc.get_suggestion(db, suggestion_id))
 
 
 @router.post("/{suggestion_id}/decision", response_model=PurchaseSuggestionOut)

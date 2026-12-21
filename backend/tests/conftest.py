@@ -14,10 +14,15 @@ from sqlalchemy.pool import StaticPool
 
 from kds.api.deps import get_db
 from kds.api.main import create_app
+from kds.clock import today as clock_today
 from kds.db import Base
 from kds.services.seeding import seed_database
 
-DEFAULT_SEED_DATE = date(2026, 12, 14)
+
+@pytest.fixture()
+def seed_date() -> date:
+    """Default seed date anchored to today so short-lived lots never drift stale."""
+    return clock_today()
 
 
 @pytest.fixture()
@@ -49,11 +54,11 @@ def db_engine():
 
 
 @pytest.fixture()
-def db_session(db_engine) -> Generator[Session, None, None]:
+def db_session(db_engine, seed_date: date) -> Generator[Session, None, None]:
     """Provide a seeded SQLAlchemy session on a fresh database."""
     factory = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
     session = factory()
-    seed_database(session, reset=True, seed_date=DEFAULT_SEED_DATE)
+    seed_database(session, reset=True, seed_date=seed_date)
     try:
         yield session
     finally:

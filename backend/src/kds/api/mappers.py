@@ -35,6 +35,7 @@ def stock_status_to_out(s: IngredientStockStatus) -> IngredientStockStatusOut:
         lead_time_days=s.lead_time_days,
         shelf_life_days=s.shelf_life_days,
         unit_price=r_unit_price(s.unit_price),
+        active=s.active,
     )
 
 

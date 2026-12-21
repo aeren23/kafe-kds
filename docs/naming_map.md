@@ -32,20 +32,23 @@ Kod tabanı, veritabanı şeması ve REST API uç noktaları İngilizce tanımla
 | Yöntem | API Uç Noktası | Tez Tablo 2.2 Karşılığı | İşlevsel Gereksinim |
 |---|---|---|---|
 | `GET`, `POST` | `/ingredients` | `/ham-maddeler` | G1 |
-| `GET`, `PUT` | `/ingredients/{id}` | `/ham-maddeler/{id}` | G1, G4 |
+| `GET` | `/ingredients/price-history` | *(Ek — tüm fiyat geçmişi)* | G4 |
+| `GET`, `PUT`, `DELETE` | `/ingredients/{id}` | `/ham-maddeler/{id}` | G1, G4 |
 | `GET` | `/ingredients/{id}/price-history` | *(Ek)* | G4 |
 | `GET`, `POST` | `/products` | `/urunler` | G2 |
-| `GET`, `PUT` | `/products/{id}` | *(Ek)* | G2 |
+| `GET`, `PUT`, `DELETE` | `/products/{id}` | *(Ek)* | G2 |
 | `GET`, `PUT` | `/products/{id}/recipe` | `/urunler/{id}/recete` | G2 |
 | `POST` | `/products/recipe-preview` | *(Ek — Şekil 2.5 önizleme)* | G2, G3 |
 | `GET` | `/products/costs` | `/urunler/maliyet` | G3, G5 |
 | `POST`, `GET` | `/sales` | `/satislar` | G6, G9 |
+| `GET` | `/sales/{id}` | *(Ek — tek satış detayı)* | G6 |
 | `POST` | `/stock/receipts` | `/stok/mal-kabul` | G7 |
 | `POST` | `/stock/adjustments` | `/stok/duzeltme` | G7 |
 | `POST` | `/stock/expire` | *(Ek — manuel SKT düşümü)* | G7 |
 | `GET` | `/stock/status` | `/stok/durum` | G8, G9 |
-| `GET` | `/stock/lots`, `/stock/movements` | *(Ek — parti/hareket listesi)* | G7, G8 |
+| `GET` | `/stock/lots`, `/stock/movements`, `/stock/unmet-demands` | *(Ek — parti/hareket/karşılanamayan talep)* | G7, G8, G12 |
 | `GET` | `/purchase-suggestions` | `/siparis-onerileri` | G9 |
+| `GET` | `/purchase-suggestions/{id}` | *(Ek — tek öneri detayı)* | G9 |
 | `POST` | `/purchase-suggestions/evaluate` | *(Ek — toplu öneri kontrolü)* | G9 |
 | `POST` | `/purchase-suggestions/{id}/decision` | `/siparis-onerileri/{id}/karar` | G10 |
 | `GET` | `/dashboard` | `/gosterge-paneli` | G11 |
@@ -54,4 +57,5 @@ Kod tabanı, veritabanı şeması ve REST API uç noktaları İngilizce tanımla
 | `GET` | `/analysis/abc` | `/analiz/abc` | G13 |
 | `POST` | `/scenarios/price-increase` | `/senaryolar/zam` | G14 |
 | `GET`, `PUT` | `/settings` | *(Ek — model parametreleri)* | G5, G8, G9, G13 |
+| `POST` | `/admin/seed` | *(Ek — geliştirme veri sıfırlama)* | — |
 | `GET` | `/health` | *(Ek — sağlık kontrolü)* | — |

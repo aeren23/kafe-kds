@@ -6,7 +6,7 @@ Pamukkale Üniversitesi Mühendislik Fakültesi Lisans Bitirme Tezi kapsamında 
 
 - `backend/` — Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, NumPy/SciPy hesaplama çekirdeği, REST API ve simülasyon motoru
 - `frontend/` — React tek sayfalık web arayüzü (Kişi 3 — Evla tarafından geliştirilecektir)
-- `docs/` — Teknik kararlar ([PLAN.md](docs/PLAN.md)), TR↔EN eşleme ([naming_map.md](docs/naming_map.md)), ER değişiklikleri ([er_changes.md](docs/er_changes.md)), API sözleşmesi ([openapi.json](docs/openapi.json)), simülasyon varsayımları ([simulation_assumptions.md](docs/simulation_assumptions.md)), ön kayıtlı analiz planı ([analysis_plan.md](docs/analysis_plan.md)) ve simülasyon ön bulguları ([results_preview.md](docs/results_preview.md))
+- `docs/` — Teknik kararlar ([PLAN.md](docs/PLAN.md)), TR↔EN eşleme ([naming_map.md](docs/naming_map.md)), ER değişiklikleri ([er_changes.md](docs/er_changes.md)), API sözleşmesi ([openapi.json](docs/openapi.json)), **Frontend teslim rehberi ([FRONTEND_HANDOFF.md](docs/FRONTEND_HANDOFF.md))**, simülasyon varsayımları ([simulation_assumptions.md](docs/simulation_assumptions.md)), ön kayıtlı analiz planı ([analysis_plan.md](docs/analysis_plan.md)) ve simülasyon ön bulguları ([results_preview.md](docs/results_preview.md))
 
 ---
 
@@ -106,7 +106,7 @@ uv run kds sim analyze ..\sim_output\all_scenarios
 
 ## Frontend (Evla) İçin Hızlı API Rehberi
 
-Tüm uç noktaların tam şeması [docs/openapi.json](docs/openapi.json) dosyasındadır. Tez Tablo 2.2 ↔ İngilizce API yolları eşlemesi [docs/naming_map.md](docs/naming_map.md) içindedir.
+Ayrıntılı ekran → API tablosu, hata kodları ve teslim notları için [docs/FRONTEND_HANDOFF.md](docs/FRONTEND_HANDOFF.md) dosyasına bakın. Tüm uç noktaların tam şeması [docs/openapi.json](docs/openapi.json) dosyasındadır. Tez Tablo 2.2 ↔ İngilizce API yolları eşlemesi [docs/naming_map.md](docs/naming_map.md) içindedir.
 
 ### Örnek İstekler
 

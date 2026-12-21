@@ -9,7 +9,17 @@ from sqlalchemy.orm import Session, selectinload
 
 from kds.api.errors import AppError
 from kds.clock import now
-from kds.db.models import Ingredient, PriceHistory, Product, RecipeItem, UnitType
+from kds.db.models import (
+    Ingredient,
+    PriceHistory,
+    Product,
+    PurchaseSuggestion,
+    RecipeItem,
+    StockLot,
+    StockMovement,
+    UnitType,
+    UnmetDemand,
+)
 from kds.services.costing import compute_recipe_lines_and_cost
 from kds.services.settings import get_param_bundle
 
@@ -165,6 +175,54 @@ def update_ingredient(
     session.commit()
     session.refresh(ing)
     return ing, impacts
+
+
+def delete_ingredient(session: Session, ingredient_id: int) -> None:
+    """Delete an ingredient if it has no dependent recipes, stock, or order records."""
+    ing = get_ingredient(session, ingredient_id)
+    blockers: list[str] = []
+    if session.scalar(select(RecipeItem.id).where(RecipeItem.ingredient_id == ing.id).limit(1)):
+        blockers.append("reçete satırı")
+    if session.scalar(select(StockLot.id).where(StockLot.ingredient_id == ing.id).limit(1)):
+        blockers.append("stok partisi")
+    if session.scalar(
+        select(StockMovement.id).where(StockMovement.ingredient_id == ing.id).limit(1)
+    ):
+        blockers.append("stok hareketi")
+    if session.scalar(
+        select(PurchaseSuggestion.id)
+        .where(PurchaseSuggestion.ingredient_id == ing.id)
+        .limit(1)
+    ):
+        blockers.append("sipariş önerisi")
+    if session.scalar(
+        select(UnmetDemand.id).where(UnmetDemand.ingredient_id == ing.id).limit(1)
+    ):
+        blockers.append("karşılanamayan talep")
+
+    if blockers:
+        refs = ", ".join(blockers)
+        raise AppError(
+            409,
+            "INVALID_STATE",
+            f"Ham madde silinemedi; ilişkili kayıtlar mevcut ({refs}). "
+            "Bunun yerine active=false ile pasife alın.",
+        )
+
+    session.delete(ing)
+    session.commit()
+
+
+def list_all_price_history(session: Session, limit: int = 100) -> list[PriceHistory]:
+    """Return recent price change history across all ingredients."""
+    return list(
+        session.scalars(
+            select(PriceHistory)
+            .options(selectinload(PriceHistory.ingredient))
+            .order_by(PriceHistory.changed_at.desc(), PriceHistory.id.desc())
+            .limit(limit)
+        ).all()
+    )
 
 
 def get_price_history(session: Session, ingredient_id: int) -> list[PriceHistory]:

@@ -6,14 +6,12 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-DEFAULT_SEED_DATE = date(2026, 12, 14)
 
-
-def test_ek_a4_sale_deduction_and_reorder_suggestion(client: TestClient) -> None:
+def test_ek_a4_sale_deduction_and_reorder_suggestion(client: TestClient, seed_date: date) -> None:
     resp = client.post(
         "/sales",
         json={
-            "sold_at": f"{DEFAULT_SEED_DATE.isoformat()}T10:00:00",
+            "sold_at": f"{seed_date.isoformat()}T10:00:00",
             "items": [{"product_code": "U01", "quantity": 3}],
         },
     )
@@ -33,7 +31,7 @@ def test_ek_a4_sale_deduction_and_reorder_suggestion(client: TestClient) -> None
     resp2 = client.post(
         "/sales",
         json={
-            "sold_at": f"{DEFAULT_SEED_DATE.isoformat()}T11:00:00",
+            "sold_at": f"{seed_date.isoformat()}T11:00:00",
             "items": [{"product_code": "U01", "quantity": 1}],
         },
     )
@@ -42,7 +40,7 @@ def test_ek_a4_sale_deduction_and_reorder_suggestion(client: TestClient) -> None
     assert "H01" not in sugs2
 
 
-def test_insufficient_stock_rolls_back_entire_sale(client: TestClient) -> None:
+def test_insufficient_stock_rolls_back_entire_sale(client: TestClient, seed_date: date) -> None:
     before_status = {s["code"]: s["on_hand"] for s in client.get("/stock/status").json()}
     before_sales = client.get("/sales").json()
     assert len(before_sales) == 0
@@ -51,7 +49,7 @@ def test_insufficient_stock_rolls_back_entire_sale(client: TestClient) -> None:
     resp = client.post(
         "/sales",
         json={
-            "sold_at": f"{DEFAULT_SEED_DATE.isoformat()}T10:30:00",
+            "sold_at": f"{seed_date.isoformat()}T10:30:00",
             "items": [
                 {"product_code": "U01", "quantity": 2},
                 {"product_code": "U13", "quantity": 1},
@@ -70,7 +68,7 @@ def test_insufficient_stock_rolls_back_entire_sale(client: TestClient) -> None:
     assert len(client.get("/sales").json()) == 0
 
 
-def test_fifo_consumption_and_spoilage_expiry(client: TestClient) -> None:
+def test_fifo_consumption_and_spoilage_expiry(client: TestClient, seed_date: date) -> None:
     ings = {i["code"]: i for i in client.get("/ingredients").json()}
     milk_id = ings["H01"]["id"]
 
@@ -80,7 +78,7 @@ def test_fifo_consumption_and_spoilage_expiry(client: TestClient) -> None:
         json={
             "ingredient_id": milk_id,
             "quantity": 5000.0,
-            "received_date": (DEFAULT_SEED_DATE + timedelta(days=1)).isoformat(),
+            "received_date": (seed_date + timedelta(days=1)).isoformat(),
         },
     )
     assert r_rec.status_code == 201
@@ -89,7 +87,7 @@ def test_fifo_consumption_and_spoilage_expiry(client: TestClient) -> None:
     r_sale = client.post(
         "/sales",
         json={
-            "sold_at": f"{(DEFAULT_SEED_DATE + timedelta(days=1)).isoformat()}T12:00:00",
+            "sold_at": f"{(seed_date + timedelta(days=1)).isoformat()}T12:00:00",
             "items": [{"product_code": "U01", "quantity": 3}],
         },
     )
@@ -101,12 +99,12 @@ def test_fifo_consumption_and_spoilage_expiry(client: TestClient) -> None:
         if lot["remaining_quantity"] > 0
     ]
     assert len(lots) == 2
-    assert lots[0]["received_date"] == DEFAULT_SEED_DATE.isoformat()
+    assert lots[0]["received_date"] == seed_date.isoformat()
     assert lots[0]["remaining_quantity"] == pytest.approx(16500.0 - 765.31, abs=0.02)
     assert lots[1]["remaining_quantity"] == 5000.0
 
     # Cream (H15) has shelf_life_days = 3. At seed_date + 3, seed lot expires as SPOILAGE.
-    exp_date = DEFAULT_SEED_DATE + timedelta(days=3)
+    exp_date = seed_date + timedelta(days=3)
     exp_resp = client.post("/stock/expire", json={"as_of": exp_date.isoformat()})
     assert exp_resp.status_code == 200
     expired_codes = {e["ingredient_code"] for e in exp_resp.json()["expired_lots"]}
@@ -190,11 +188,12 @@ def test_waste_and_count_adjustments(client: TestClient) -> None:
 
 def test_demand_switches_to_moving_average_after_14_days_and_import_lenient(
     client: TestClient,
+    seed_date: date,
 ) -> None:
     # Import 15 days of synthetic sales (including heavy U13 toast demand to force unmet H20)
     lines = ["date,product_code,quantity"]
     for offset in range(15):
-        d = (DEFAULT_SEED_DATE + timedelta(days=offset)).isoformat()
+        d = (seed_date + timedelta(days=offset)).isoformat()
         lines.append(f"{d},U01,10")
         if offset == 0:
             lines.append(f"{d},U13,2")  # needs ~166.67g H20, only 15g available -> unmet!
@@ -210,8 +209,8 @@ def test_demand_switches_to_moving_average_after_14_days_and_import_lenient(
     assert body["unmet_records_count"] >= 1
     assert "H20" in body["unmet_by_ingredient"]
 
-    # Check stock status switched to moving_average at as_of=DEFAULT_SEED_DATE+14
-    as_of_d = (DEFAULT_SEED_DATE + timedelta(days=14)).isoformat()
+    # Check stock status switched to moving_average at as_of=seed_date+14
+    as_of_d = (seed_date + timedelta(days=14)).isoformat()
     status_map = {
         s["code"]: s for s in client.get(f"/stock/status?as_of={as_of_d}").json()
     }
@@ -226,8 +225,8 @@ def test_demand_switches_to_moving_average_after_14_days_and_import_lenient(
     assert "H01" in exp.text
 
 
-def test_dashboard_initial_critical_count(client: TestClient) -> None:
-    dash = client.get(f"/dashboard?as_of={DEFAULT_SEED_DATE.isoformat()}")
+def test_dashboard_initial_critical_count(client: TestClient, seed_date: date) -> None:
+    dash = client.get(f"/dashboard?as_of={seed_date.isoformat()}")
     assert dash.status_code == 200
     data = dash.json()
     assert data["counts"]["critical"] == 10
@@ -235,7 +234,7 @@ def test_dashboard_initial_critical_count(client: TestClient) -> None:
     # Expiring within 2 days: none on seed_date (shortest E=3 -> expiry = seed + 3)
     # At seed_date + 1, cream expires in 2 days
     dash_next = client.get(
-        f"/dashboard?as_of={(DEFAULT_SEED_DATE + timedelta(days=1)).isoformat()}"
+        f"/dashboard?as_of={(seed_date + timedelta(days=1)).isoformat()}"
     )
     assert dash_next.status_code == 200
     expiring_codes = {e["ingredient_code"] for e in dash_next.json()["expiring_lots"]}
@@ -243,7 +242,7 @@ def test_dashboard_initial_critical_count(client: TestClient) -> None:
 
 
 @pytest.mark.perf
-def test_perf_10_item_sale_under_1s(client: TestClient) -> None:
+def test_perf_10_item_sale_under_1s(client: TestClient, seed_date: date) -> None:
     # Replenish stocks so a 10-item basket succeeds cleanly
     ings = client.get("/ingredients").json()
     for ing in ings:
@@ -252,7 +251,7 @@ def test_perf_10_item_sale_under_1s(client: TestClient) -> None:
             json={
                 "ingredient_id": ing["id"],
                 "quantity": 100000.0,
-                "received_date": DEFAULT_SEED_DATE.isoformat(),
+                "received_date": seed_date.isoformat(),
             },
         )
 
@@ -260,7 +259,7 @@ def test_perf_10_item_sale_under_1s(client: TestClient) -> None:
     t0 = pytime.perf_counter()
     resp = client.post(
         "/sales",
-        json={"sold_at": f"{date.today().isoformat()}T14:00:00", "items": basket},
+        json={"sold_at": f"{seed_date.isoformat()}T14:00:00", "items": basket},
     )
     elapsed = pytime.perf_counter() - t0
     assert resp.status_code == 201

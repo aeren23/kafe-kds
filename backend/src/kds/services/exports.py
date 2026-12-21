@@ -9,7 +9,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from kds.api.errors import AppError
-from kds.db.models import Ingredient, PurchaseSuggestion, Sale, SaleItem, StockMovement
+from kds.db.models import (
+    Ingredient,
+    PriceHistory,
+    PurchaseSuggestion,
+    Sale,
+    SaleItem,
+    StockMovement,
+    UnmetDemand,
+)
 from kds.services.analysis import get_abc_analysis
 from kds.services.costing import list_product_costs
 from kds.services.stock import get_stock_status
@@ -242,9 +250,74 @@ def export_dataset_csv(session: Session, dataset: str) -> tuple[str, str]:
         ]
         return "purchase_suggestions.csv", _to_csv(headers, rows)
 
+    if dataset == "unmet-demands":
+        unmet_rows = session.execute(
+            select(UnmetDemand, Ingredient)
+            .join(Ingredient, Ingredient.id == UnmetDemand.ingredient_id)
+            .order_by(UnmetDemand.occurred_at.desc(), UnmetDemand.id.desc())
+        ).all()
+        rows = [
+            [
+                u.id,
+                u.sale_id,
+                ing.code,
+                ing.name,
+                ing.unit.value,
+                round(float(u.quantity), 2),
+                u.occurred_at.isoformat(),
+            ]
+            for u, ing in unmet_rows
+        ]
+        headers = [
+            "id",
+            "sale_id",
+            "ingredient_code",
+            "ingredient_name",
+            "unit",
+            "quantity",
+            "occurred_at",
+        ]
+        return "unmet_demands.csv", _to_csv(headers, rows)
+
+    if dataset == "price-history":
+        ph_rows = session.scalars(
+            select(PriceHistory)
+            .options(selectinload(PriceHistory.ingredient))
+            .order_by(PriceHistory.changed_at.desc(), PriceHistory.id.desc())
+        ).all()
+        rows = [
+            [
+                p.id,
+                p.ingredient.code,
+                p.ingredient.name,
+                round(float(p.old_package_price), 2),
+                round(float(p.new_package_price), 2),
+                round(float(p.old_package_size), 2),
+                round(float(p.new_package_size), 2),
+                round(float(p.old_unit_price), 6),
+                round(float(p.new_unit_price), 6),
+                p.changed_at.isoformat(),
+            ]
+            for p in ph_rows
+        ]
+        headers = [
+            "id",
+            "ingredient_code",
+            "ingredient_name",
+            "old_package_price",
+            "new_package_price",
+            "old_package_size",
+            "new_package_size",
+            "old_unit_price",
+            "new_unit_price",
+            "changed_at",
+        ]
+        return "price_history.csv", _to_csv(headers, rows)
+
     raise AppError(
         422,
         "VALIDATION",
         f"Geçersiz dışa aktarım veri kümesi: {dataset}. "
-        "Geçerli seçenekler: stock-status, product-costs, abc, movements, sales, suggestions.",
+        "Geçerli seçenekler: stock-status, product-costs, abc, movements, "
+        "sales, suggestions, unmet-demands, price-history.",
     )

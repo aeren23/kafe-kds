@@ -83,7 +83,7 @@ def compute_recipe_lines_and_cost(
         net_price=p_net,
         cost=c_val,
         margin=m_val,
-        below_threshold=m_val < critical_margin,
+        below_threshold=has_recipe and (m_val < critical_margin),
         has_recipe=has_recipe,
         active=product.active,
     )

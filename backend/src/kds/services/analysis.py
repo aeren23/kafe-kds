@@ -113,7 +113,7 @@ def simulate_price_increase(
     session: Session,
     changes: list[tuple[int, float]],
     threshold: float | None = None,
-) -> tuple[float, dict[int, Ingredient], ScenarioSummary]:
+) -> tuple[float, dict[int, Ingredient], ScenarioSummary, dict[str, bool]]:
     """Run read-only what-if price-increase scenario without touching stored prices."""
     if not changes:
         raise AppError(422, "VALIDATION", "En az bir ham madde fiyat değişimi belirtilmelidir.")
@@ -174,4 +174,5 @@ def simulate_price_increase(
         vat_rate=params.vat_rate,
         critical_margin=eff_threshold,
     )
-    return eff_threshold, selected_by_id, summary
+    active_by_code = {p.code: p.active for p in products}
+    return eff_threshold, selected_by_id, summary, active_by_code

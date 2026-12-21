@@ -252,3 +252,15 @@ def list_sales(
     if date_to is not None:
         stmt = stmt.where(Sale.sold_at <= datetime.combine(date_to, datetime.max.time()))
     return list(session.scalars(stmt).all())
+
+
+def get_sale(session: Session, sale_id: int) -> Sale:
+    """Fetch a single sale with items and product metadata, or raise 404."""
+    sale = session.scalar(
+        select(Sale)
+        .where(Sale.id == sale_id)
+        .options(selectinload(Sale.items).selectinload(SaleItem.product))
+    )
+    if sale is None:
+        raise AppError(404, "NOT_FOUND", f"Satış bulunamadı: id={sale_id}")
+    return sale

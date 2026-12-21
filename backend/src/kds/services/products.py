@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from kds.api.errors import AppError
 from kds.core.formulas import gross_qty, margin, net_price, product_cost
-from kds.db.models import Ingredient, Product, RecipeItem
+from kds.db.models import Ingredient, Product, RecipeItem, SaleItem
 from kds.services.costing import (
     ProductCostSummary,
     RecipeLineCost,
@@ -91,6 +91,19 @@ def update_product(session: Session, product_id: int, updates: dict) -> Product:
     session.commit()
     session.refresh(prod)
     return prod
+
+
+def delete_product(session: Session, product_id: int) -> None:
+    """Delete a product if it has never been sold (cascades recipe items)."""
+    prod = get_product(session, product_id)
+    if session.scalar(select(SaleItem.id).where(SaleItem.product_id == prod.id).limit(1)):
+        raise AppError(
+            409,
+            "INVALID_STATE",
+            "Satış geçmişi olan ürün silinemez. Bunun yerine active=false ile pasife alın.",
+        )
+    session.delete(prod)
+    session.commit()
 
 
 def _build_recipe_detail(session: Session, prod: Product) -> RecipeDetail:
@@ -212,7 +225,7 @@ def preview_recipe(
         net_price=p_net,
         cost=c_val,
         margin=m_val,
-        below_threshold=m_val < params.critical_margin,
+        below_threshold=len(lines) > 0 and (m_val < params.critical_margin),
         has_recipe=len(lines) > 0,
         active=True,
     )

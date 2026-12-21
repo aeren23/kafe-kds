@@ -110,8 +110,29 @@ def list_suggestions(
         .order_by(PurchaseSuggestion.created_at.desc(), PurchaseSuggestion.id.desc())
     )
     if status is not None:
-        stmt = stmt.where(PurchaseSuggestion.status == SuggestionStatus(status))
+        try:
+            st_enum = SuggestionStatus(status)
+        except ValueError as exc:
+            allowed = ", ".join(s.value for s in SuggestionStatus)
+            raise AppError(
+                422,
+                "VALIDATION",
+                f"Geçersiz öneri durumu: {status}. Geçerli seçenekler: {allowed}.",
+            ) from exc
+        stmt = stmt.where(PurchaseSuggestion.status == st_enum)
     return list(session.scalars(stmt).all())
+
+
+def get_suggestion(session: Session, suggestion_id: int) -> PurchaseSuggestion:
+    """Fetch a single purchase suggestion by ID or raise 404."""
+    sug = session.scalar(
+        select(PurchaseSuggestion)
+        .where(PurchaseSuggestion.id == suggestion_id)
+        .options(selectinload(PurchaseSuggestion.ingredient))
+    )
+    if sug is None:
+        raise AppError(404, "NOT_FOUND", f"Sipariş önerisi bulunamadı: id={suggestion_id}")
+    return sug
 
 
 def decide_suggestion(

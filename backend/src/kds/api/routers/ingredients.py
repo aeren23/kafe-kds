@@ -1,6 +1,6 @@
 """Ingredients router (G1, G4)."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from kds.api.deps import get_db
@@ -11,6 +11,7 @@ from kds.api.schemas.ingredients import (
     IngredientOut,
     IngredientUpdate,
     IngredientUpdateOut,
+    PriceHistoryItemOut,
     PriceHistoryOut,
 )
 from kds.db.models import Ingredient
@@ -52,10 +53,42 @@ def create_ingredient(payload: IngredientCreate, db: Session = Depends(get_db)) 
     return _ing_to_out(ing)
 
 
+@router.get("/price-history", response_model=list[PriceHistoryItemOut])
+def list_all_price_history(
+    limit: int = Query(default=100, ge=1, le=1000),
+    db: Session = Depends(get_db),
+) -> list[PriceHistoryItemOut]:
+    """Return recent price changes across all ingredients."""
+    rows = ing_svc.list_all_price_history(db, limit=limit)
+    return [
+        PriceHistoryItemOut(
+            id=r.id,
+            ingredient_id=r.ingredient_id,
+            ingredient_code=r.ingredient.code,
+            ingredient_name=r.ingredient.name,
+            old_unit_price=r_unit_price(float(r.old_unit_price)),
+            new_unit_price=r_unit_price(float(r.new_unit_price)),
+            old_package_price=r_money(float(r.old_package_price)),
+            new_package_price=r_money(float(r.new_package_price)),
+            old_package_size=r_qty(float(r.old_package_size)),
+            new_package_size=r_qty(float(r.new_package_size)),
+            changed_at=r.changed_at,
+        )
+        for r in rows
+    ]
+
+
 @router.get("/{ingredient_id}", response_model=IngredientOut)
 def get_ingredient(ingredient_id: int, db: Session = Depends(get_db)) -> IngredientOut:
     """Get a single ingredient by ID."""
     return _ing_to_out(ing_svc.get_ingredient(db, ingredient_id))
+
+
+@router.delete("/{ingredient_id}", status_code=204)
+def delete_ingredient(ingredient_id: int, db: Session = Depends(get_db)) -> Response:
+    """Delete an unreferenced ingredient; returns 409 if used in recipes/stock/orders."""
+    ing_svc.delete_ingredient(db, ingredient_id)
+    return Response(status_code=204)
 
 
 @router.put("/{ingredient_id}", response_model=IngredientUpdateOut)

@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+def _strip_text(value: object) -> object:
+    if isinstance(value, str):
+        return value.strip()
+    return value
 
 
 class ProductCreate(BaseModel):
@@ -12,6 +18,11 @@ class ProductCreate(BaseModel):
     planned_daily_sales: float = Field(ge=0, default=0.0)
     active: bool = True
 
+    @field_validator("code", "name", mode="before")
+    @classmethod
+    def _strip_required(cls, v: object) -> object:
+        return _strip_text(v)
+
 
 class ProductUpdate(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=32)
@@ -19,6 +30,11 @@ class ProductUpdate(BaseModel):
     menu_price: float | None = Field(default=None, ge=0)
     planned_daily_sales: float | None = Field(default=None, ge=0)
     active: bool | None = None
+
+    @field_validator("code", "name", mode="before")
+    @classmethod
+    def _strip_optional(cls, v: object) -> object:
+        return _strip_text(v)
 
 
 class ProductOut(BaseModel):

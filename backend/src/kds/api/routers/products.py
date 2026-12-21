@@ -1,6 +1,6 @@
 """Products, recipes, and costing router (G2, G3, G5)."""
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from kds.api.deps import get_db
@@ -140,6 +140,13 @@ def update_product(
     return _prod_to_out(
         prod_svc.update_product(db, product_id, payload.model_dump(exclude_unset=True))
     )
+
+
+@router.delete("/{product_id}", status_code=204)
+def delete_product(product_id: int, db: Session = Depends(get_db)) -> Response:
+    """Delete a product if it has no sales history (cascades recipe items)."""
+    prod_svc.delete_product(db, product_id)
+    return Response(status_code=204)
 
 
 @router.get("/{product_id}/recipe", response_model=RecipeDetailOut)

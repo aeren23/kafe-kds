@@ -62,16 +62,59 @@ def get_param_bundle(session: Session) -> ParametersSpec:
     )
 
 
+def _validate_param_bundle(bundle: ParametersSpec) -> None:
+    if not (0.0 < bundle.service_level < 1.0):
+        raise AppError(422, "VALIDATION", "service_level (0, 1) aralığında olmalıdır.")
+    if bundle.z <= 0.0:
+        raise AppError(422, "VALIDATION", "z > 0 olmalıdır.")
+    if bundle.holding_rate < 0.0:
+        raise AppError(422, "VALIDATION", "holding_rate >= 0 olmalıdır.")
+    if not (0.0 <= bundle.critical_margin < 1.0):
+        raise AppError(422, "VALIDATION", "critical_margin [0, 1) aralığında olmalıdır.")
+    if not (0.0 < bundle.abc_a < bundle.abc_b <= 1.0):
+        raise AppError(422, "VALIDATION", "0 < abc_a < abc_b <= 1 koşulu sağlanmalıdır.")
+    if bundle.days_per_year < 1:
+        raise AppError(422, "VALIDATION", "days_per_year >= 1 olmalıdır.")
+    if not (0.0 <= bundle.vat_rate < 1.0):
+        raise AppError(422, "VALIDATION", "vat_rate [0, 1) aralığında olmalıdır.")
+    if bundle.cv < 0.0:
+        raise AppError(422, "VALIDATION", "cv >= 0 olmalıdır.")
+    if bundle.review_period_days < 1:
+        raise AppError(422, "VALIDATION", "review_period_days >= 1 olmalıdır.")
+    if bundle.ma_min_days < 1 or bundle.ma_max_days < 1:
+        raise AppError(422, "VALIDATION", "ma_min_days ve ma_max_days >= 1 olmalıdır.")
+    if bundle.ma_min_days > bundle.ma_max_days:
+        raise AppError(422, "VALIDATION", "ma_min_days <= ma_max_days olmalıdır.")
+    if bundle.order_policy not in ALLOWED_ORDER_POLICIES:
+        raise AppError(
+            422,
+            "VALIDATION",
+            f"order_policy yalnızca {sorted(ALLOWED_ORDER_POLICIES)} olabilir.",
+        )
+
+
 def update_settings(session: Session, updates: dict[str, float | int | str]) -> ParametersSpec:
     """Persist setting updates and return the refreshed parameter bundle."""
+    current = get_param_bundle(session)
+    merged: dict[str, float | int | str] = {
+        "service_level": current.service_level,
+        "z": current.z,
+        "holding_rate": current.holding_rate,
+        "critical_margin": current.critical_margin,
+        "abc_a": current.abc_a,
+        "abc_b": current.abc_b,
+        "days_per_year": current.days_per_year,
+        "vat_rate": current.vat_rate,
+        "cv": current.cv,
+        "review_period_days": current.review_period_days,
+        "ma_min_days": current.ma_min_days,
+        "ma_max_days": current.ma_max_days,
+        "order_policy": current.order_policy,
+    }
+
     for key, val in updates.items():
         if key not in NUMERIC_SETTING_KEYS and key not in TEXT_SETTING_KEYS:
             raise AppError(422, "VALIDATION", f"Bilinmeyen ayar anahtarı: {key}")
-
-        row = session.get(Setting, key)
-        if row is None:
-            row = Setting(key=key)
-            session.add(row)
 
         if key in TEXT_SETTING_KEYS:
             if not isinstance(val, str) or val not in ALLOWED_ORDER_POLICIES:
@@ -80,11 +123,38 @@ def update_settings(session: Session, updates: dict[str, float | int | str]) -> 
                     "VALIDATION",
                     f"order_policy yalnızca {sorted(ALLOWED_ORDER_POLICIES)} olabilir.",
                 )
-            row.value_text = val
-            row.value = None
+            merged[key] = val
         else:
             if isinstance(val, bool) or not isinstance(val, (int, float)):
                 raise AppError(422, "VALIDATION", f"{key} sayısal olmalıdır.")
+            merged[key] = float(val)
+
+    candidate = ParametersSpec(
+        service_level=float(merged["service_level"]),
+        z=float(merged["z"]),
+        holding_rate=float(merged["holding_rate"]),
+        critical_margin=float(merged["critical_margin"]),
+        abc_a=float(merged["abc_a"]),
+        abc_b=float(merged["abc_b"]),
+        days_per_year=int(merged["days_per_year"]),
+        vat_rate=float(merged["vat_rate"]),
+        cv=float(merged["cv"]),
+        review_period_days=int(merged["review_period_days"]),
+        ma_min_days=int(merged["ma_min_days"]),
+        ma_max_days=int(merged["ma_max_days"]),
+        order_policy=str(merged["order_policy"]),
+    )
+    _validate_param_bundle(candidate)
+
+    for key, val in updates.items():
+        row = session.get(Setting, key)
+        if row is None:
+            row = Setting(key=key)
+            session.add(row)
+        if key in TEXT_SETTING_KEYS:
+            row.value_text = str(val)
+            row.value = None
+        else:
             row.value = float(val)
             row.value_text = None
 

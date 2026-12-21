@@ -61,6 +61,7 @@ class AppliedChangeOut(BaseModel):
 class ScenarioProductOut(BaseModel):
     code: str
     name: str
+    active: bool
     affected: bool
     current_cost: float
     new_cost: float

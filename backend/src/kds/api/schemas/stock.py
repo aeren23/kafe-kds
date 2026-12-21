@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from kds.api.schemas.sales import SuggestionBriefOut
+
 
 class StockReceiptIn(BaseModel):
     ingredient_id: int
@@ -65,6 +67,18 @@ class StockAdjustmentOut(BaseModel):
     type: str
     delta_quantity: float
     movement: StockMovementOut | None
+    new_suggestions: list[SuggestionBriefOut] = []
+
+
+class UnmetDemandOut(BaseModel):
+    id: int
+    sale_id: int
+    ingredient_id: int
+    ingredient_code: str
+    ingredient_name: str
+    unit: str
+    quantity: float
+    occurred_at: datetime
 
 
 class StockExpireIn(BaseModel):
@@ -106,3 +120,4 @@ class IngredientStockStatusOut(BaseModel):
     lead_time_days: int
     shelf_life_days: int
     unit_price: float
+    active: bool

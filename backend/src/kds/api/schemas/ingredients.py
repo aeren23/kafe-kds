@@ -5,7 +5,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+def _strip_text(value: object) -> object:
+    if isinstance(value, str):
+        return value.strip()
+    return value
 
 
 class IngredientCreate(BaseModel):
@@ -20,6 +26,11 @@ class IngredientCreate(BaseModel):
     shelf_life_days: int = Field(ge=1)
     active: bool = True
 
+    @field_validator("code", "name", mode="before")
+    @classmethod
+    def _strip_required(cls, v: object) -> object:
+        return _strip_text(v)
+
 
 class IngredientUpdate(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=32)
@@ -32,6 +43,11 @@ class IngredientUpdate(BaseModel):
     order_cost: float | None = Field(default=None, ge=0)
     shelf_life_days: int | None = Field(default=None, ge=1)
     active: bool | None = None
+
+    @field_validator("code", "name", mode="before")
+    @classmethod
+    def _strip_optional(cls, v: object) -> object:
+        return _strip_text(v)
 
 
 class IngredientOut(BaseModel):
@@ -75,3 +91,8 @@ class PriceHistoryOut(BaseModel):
     old_package_size: float
     new_package_size: float
     changed_at: datetime
+
+
+class PriceHistoryItemOut(PriceHistoryOut):
+    ingredient_code: str
+    ingredient_name: str

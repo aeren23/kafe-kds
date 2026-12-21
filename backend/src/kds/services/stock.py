@@ -26,6 +26,7 @@ from kds.db.models import (
     StockLot,
     StockMovement,
     SuggestionStatus,
+    UnmetDemand,
 )
 from kds.services.demand import estimate_daily_demands
 from kds.services.settings import get_param_bundle
@@ -67,6 +68,7 @@ class IngredientStockStatus:
     lead_time_days: int
     shelf_life_days: int
     unit_price: float
+    active: bool
 
 
 def expire_lots(
@@ -124,13 +126,17 @@ def get_on_hand_map(
     as_of: date,
     ingredient_ids: list[int] | None = None,
 ) -> dict[int, float]:
-    """Sum usable remaining stock (expiry_date > as_of) per ingredient."""
+    """Sum usable remaining stock (received_date <= as_of < expiry_date) per ingredient."""
     stmt = (
         select(
             StockLot.ingredient_id,
             func.coalesce(func.sum(StockLot.remaining_quantity), 0),
         )
-        .where(StockLot.expiry_date > as_of, StockLot.remaining_quantity > 0)
+        .where(
+            StockLot.received_date <= as_of,
+            StockLot.expiry_date > as_of,
+            StockLot.remaining_quantity > 0,
+        )
         .group_by(StockLot.ingredient_id)
     )
     if ingredient_ids is not None:
@@ -173,6 +179,7 @@ def consume_fifo(
         select(StockLot)
         .where(
             StockLot.ingredient_id == ingredient_id,
+            StockLot.received_date <= as_of,
             StockLot.expiry_date > as_of,
             StockLot.remaining_quantity > 0,
         )
@@ -300,8 +307,8 @@ def adjust_stock(
     quantity: float | None = None,
     counted_quantity: float | None = None,
     note: str | None = None,
-) -> tuple[StockMovement | None, float]:
-    """Record WASTE or COUNT adjustment; returns (representative_movement, delta_quantity)."""
+) -> tuple[StockMovement | None, float, list[PurchaseSuggestion]]:
+    """Record WASTE or COUNT adjustment; returns (movement, delta_quantity, new_suggestions)."""
     from kds.services.suggestions import evaluate_reorders
 
     ing = session.get(Ingredient, ingredient_id)
@@ -313,6 +320,7 @@ def adjust_stock(
     expire_lots(session, as_of=eff_date, occurred_at=eff_dt, commit=False)
 
     on_hand = get_on_hand_map(session, eff_date, [ing.id]).get(ing.id, 0.0)
+    new_suggestions: list[PurchaseSuggestion] = []
 
     if adj_type == "WASTE":
         if quantity is None or quantity <= 0:
@@ -342,14 +350,16 @@ def adjust_stock(
             note=note or "Fire kaydı",
             lenient=False,
         )
-        evaluate_reorders(session, [ing.id], as_of=eff_date)
+        new_suggestions = evaluate_reorders(session, [ing.id], as_of=eff_date)
         session.commit()
+        for sug in new_suggestions:
+            session.refresh(sug)
         mov = session.scalar(
             select(StockMovement)
             .where(StockMovement.ingredient_id == ing.id)
             .order_by(StockMovement.id.desc())
         )
-        return mov, -float(quantity)
+        return mov, -float(quantity), new_suggestions
 
     if adj_type == "COUNT":
         if counted_quantity is None or counted_quantity < 0:
@@ -366,7 +376,7 @@ def adjust_stock(
                 note=note or "Sayım düzeltmesi (azaltma)",
                 lenient=False,
             )
-            evaluate_reorders(session, [ing.id], as_of=eff_date)
+            new_suggestions = evaluate_reorders(session, [ing.id], as_of=eff_date)
         elif diff > 1e-6:
             lot = StockLot(
                 ingredient_id=ing.id,
@@ -400,12 +410,14 @@ def adjust_stock(
                 )
             )
         session.commit()
+        for sug in new_suggestions:
+            session.refresh(sug)
         mov = session.scalar(
             select(StockMovement)
             .where(StockMovement.ingredient_id == ing.id)
             .order_by(StockMovement.id.desc())
         )
-        return mov, diff
+        return mov, diff, new_suggestions
 
     raise AppError(422, "VALIDATION", f"Geçersiz düzeltme türü: {adj_type}")
 
@@ -413,6 +425,10 @@ def adjust_stock(
 def get_stock_status(
     session: Session,
     as_of: date | None = None,
+    *,
+    status_filter: str | None = None,
+    sort_by: str = "code",
+    active_only: bool = False,
 ) -> list[IngredientStockStatus]:
     """Compute stock status (on_hand, IP, d_bar, SS, ROP, EOQ, K, status) for all ingredients."""
     from kds.services.suggestions import evaluate_reorders
@@ -424,7 +440,10 @@ def get_stock_status(
         session.commit()
 
     params = get_param_bundle(session)
-    ingredients = session.scalars(select(Ingredient).order_by(Ingredient.code)).all()
+    stmt = select(Ingredient).order_by(Ingredient.code)
+    if active_only:
+        stmt = stmt.where(Ingredient.active.is_(True))
+    ingredients = session.scalars(stmt).all()
     if not ingredients:
         return []
 
@@ -437,6 +456,7 @@ def get_stock_status(
         select(StockLot.ingredient_id, func.min(StockLot.expiry_date))
         .where(
             StockLot.ingredient_id.in_(ing_ids),
+            StockLot.received_date <= eff_date,
             StockLot.expiry_date > eff_date,
             StockLot.remaining_quantity > 0,
         )
@@ -463,6 +483,9 @@ def get_stock_status(
         cov = coverage_days(on_hand, est.d_bar)
         status = determine_stock_status(on_hand, ip, est.d_bar, ing.lead_time_days, rop_val)
 
+        if status_filter is not None and status != status_filter:
+            continue
+
         statuses.append(
             IngredientStockStatus(
                 ingredient_id=ing.id,
@@ -486,12 +509,38 @@ def get_stock_status(
                 lead_time_days=ing.lead_time_days,
                 shelf_life_days=ing.shelf_life_days,
                 unit_price=ing.unit_price,
+                active=ing.active,
             )
         )
+
+    if sort_by == "coverage_days":
+        statuses.sort(
+            key=lambda s: (s.coverage_days if s.coverage_days is not None else 1e9, s.code)
+        )
+    elif sort_by == "status":
+        rank = {"CRITICAL": 0, "REORDER": 1, "OK": 2}
+        statuses.sort(
+            key=lambda s: (
+                rank.get(s.status, 3),
+                s.coverage_days if s.coverage_days is not None else 1e9,
+                s.code,
+            )
+        )
+    elif sort_by != "code":
+        raise AppError(
+            422,
+            "VALIDATION",
+            f"Geçersiz sort_by değeri: {sort_by}. Geçerli: code, coverage_days, status.",
+        )
+
     return statuses
 
 
-def list_lots(session: Session, ingredient_id: int | None = None) -> list[StockLot]:
+def list_lots(
+    session: Session,
+    ingredient_id: int | None = None,
+    only_active: bool = False,
+) -> list[StockLot]:
     """List stock lots ordered by expiry date."""
     stmt = (
         select(StockLot)
@@ -500,6 +549,8 @@ def list_lots(session: Session, ingredient_id: int | None = None) -> list[StockL
     )
     if ingredient_id is not None:
         stmt = stmt.where(StockLot.ingredient_id == ingredient_id)
+    if only_active:
+        stmt = stmt.where(StockLot.remaining_quantity > 0)
     return list(session.scalars(stmt).all())
 
 
@@ -518,6 +569,59 @@ def list_movements(
     if ingredient_id is not None:
         stmt = stmt.where(StockMovement.ingredient_id == ingredient_id)
     if movement_type is not None:
-        stmt = stmt.where(StockMovement.type == MovementType(movement_type))
+        try:
+            mv_enum = MovementType(movement_type)
+        except ValueError as exc:
+            allowed = ", ".join(m.value for m in MovementType)
+            raise AppError(
+                422,
+                "VALIDATION",
+                f"Geçersiz hareket türü: {movement_type}. Geçerli seçenekler: {allowed}.",
+            ) from exc
+        stmt = stmt.where(StockMovement.type == mv_enum)
     stmt = stmt.limit(limit)
     return list(session.scalars(stmt).all())
+
+
+@dataclass(frozen=True, slots=True)
+class UnmetDemandRecord:
+    """Unmet demand row enriched with ingredient metadata."""
+
+    id: int
+    sale_id: int
+    ingredient_id: int
+    ingredient_code: str
+    ingredient_name: str
+    unit: str
+    quantity: float
+    occurred_at: datetime
+
+
+def list_unmet_demands(
+    session: Session,
+    ingredient_id: int | None = None,
+    limit: int = 200,
+) -> list[UnmetDemandRecord]:
+    """List unmet demand logs recorded during lenient CSV imports."""
+    stmt = (
+        select(UnmetDemand, Ingredient)
+        .join(Ingredient, Ingredient.id == UnmetDemand.ingredient_id)
+        .order_by(UnmetDemand.occurred_at.desc(), UnmetDemand.id.desc())
+        .limit(limit)
+    )
+    if ingredient_id is not None:
+        stmt = stmt.where(UnmetDemand.ingredient_id == ingredient_id)
+    rows = session.execute(stmt).all()
+    return [
+        UnmetDemandRecord(
+            id=u.id,
+            sale_id=u.sale_id,
+            ingredient_id=u.ingredient_id,
+            ingredient_code=ing.code,
+            ingredient_name=ing.name,
+            unit=ing.unit.value,
+            quantity=float(u.quantity),
+            occurred_at=u.occurred_at,
+        )
+        for u, ing in rows
+    ]

@@ -24,8 +24,11 @@ class ExpiringLotOut(BaseModel):
 
 class DashboardCountsOut(BaseModel):
     critical: int
+    reorder: int
     pending_suggestions: int
     margin_warnings: int
+    today_sales_units: int
+    today_revenue: float
 
 
 class DashboardOut(BaseModel):
@@ -33,6 +36,8 @@ class DashboardOut(BaseModel):
     threshold: float
     counts: DashboardCountsOut
     critical_stocks: list[IngredientStockStatusOut]
+    reorder_stocks: list[IngredientStockStatusOut]
+    stock_alerts: list[IngredientStockStatusOut]
     pending_suggestions: list[PurchaseSuggestionOut]
     margin_warnings: list[ProductCostOut]
     expiring_lots: list[ExpiringLotOut]

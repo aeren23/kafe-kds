@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from kds.api.deps import get_db
 from kds.api.mappers import product_cost_to_out, stock_status_to_out, suggestion_to_out
-from kds.api.rounding import r_qty, r_rate
+from kds.api.rounding import r_money, r_qty, r_rate
 from kds.api.schemas.dashboard import DashboardCountsOut, DashboardOut, ExpiringLotOut
 from kds.services import dashboard as dash_svc
 
@@ -27,10 +27,15 @@ def get_dashboard(
         threshold=r_rate(d.threshold),
         counts=DashboardCountsOut(
             critical=d.critical_count,
+            reorder=d.reorder_count,
             pending_suggestions=d.pending_suggestions_count,
             margin_warnings=d.margin_warnings_count,
+            today_sales_units=d.today_sales_units,
+            today_revenue=r_money(d.today_revenue),
         ),
         critical_stocks=[stock_status_to_out(s) for s in d.critical_stocks],
+        reorder_stocks=[stock_status_to_out(s) for s in d.reorder_stocks],
+        stock_alerts=[stock_status_to_out(s) for s in d.stock_alerts],
         pending_suggestions=[suggestion_to_out(s) for s in d.pending_suggestions],
         margin_warnings=[product_cost_to_out(p) for p in d.margin_warnings],
         expiring_lots=[

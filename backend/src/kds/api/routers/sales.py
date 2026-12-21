@@ -15,9 +15,30 @@ from kds.api.schemas.sales import (
     SaleResultOut,
     SuggestionBriefOut,
 )
+from kds.db.models import Sale
 from kds.services import sales as sales_svc
 
 router = APIRouter(prefix="/sales", tags=["sales"])
+
+
+def _sale_to_out(s: Sale) -> SaleOut:
+    return SaleOut(
+        id=s.id,
+        sold_at=s.sold_at,
+        total_amount=r_money(float(s.total_amount)),
+        source=s.source.value,
+        items=[
+            SaleItemDetailOut(
+                product_id=it.product_id,
+                product_code=it.product.code,
+                product_name=it.product.name,
+                quantity=it.quantity,
+                unit_price=r_money(float(it.unit_price)),
+                unit_cost=r_money(float(it.unit_cost)),
+            )
+            for it in s.items
+        ],
+    )
 
 
 @router.post("", response_model=SaleResultOut, status_code=201)
@@ -67,23 +88,10 @@ def list_sales(
 ) -> list[SaleOut]:
     """List sales with line items."""
     rows = sales_svc.list_sales(db, date_from=date_from, date_to=date_to, limit=limit)
-    return [
-        SaleOut(
-            id=s.id,
-            sold_at=s.sold_at,
-            total_amount=r_money(float(s.total_amount)),
-            source=s.source.value,
-            items=[
-                SaleItemDetailOut(
-                    product_id=it.product_id,
-                    product_code=it.product.code,
-                    product_name=it.product.name,
-                    quantity=it.quantity,
-                    unit_price=r_money(float(it.unit_price)),
-                    unit_cost=r_money(float(it.unit_cost)),
-                )
-                for it in s.items
-            ],
-        )
-        for s in rows
-    ]
+    return [_sale_to_out(s) for s in rows]
+
+
+@router.get("/{sale_id}", response_model=SaleOut)
+def get_sale(sale_id: int, db: Session = Depends(get_db)) -> SaleOut:
+    """Get a single sale with line items."""
+    return _sale_to_out(sales_svc.get_sale(db, sale_id))

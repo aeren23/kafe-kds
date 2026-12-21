@@ -68,7 +68,7 @@ def post_price_increase_scenario(
 ) -> PriceScenarioOut:
     """Run read-only price-increase what-if scenario without mutating the database."""
     changes_pairs = [(c.ingredient_id, c.rate) for c in payload.changes]
-    threshold, selected_by_id, summary = analysis_svc.simulate_price_increase(
+    threshold, selected_by_id, summary, active_by_code = analysis_svc.simulate_price_increase(
         db,
         changes=changes_pairs,
         threshold=payload.threshold,
@@ -94,6 +94,7 @@ def post_price_increase_scenario(
             ScenarioProductOut(
                 code=res.code,
                 name=res.name,
+                active=active_by_code.get(res.code, True),
                 affected=res.affected,
                 current_cost=r_money(res.current_cost),
                 new_cost=r_money(res.new_cost),
